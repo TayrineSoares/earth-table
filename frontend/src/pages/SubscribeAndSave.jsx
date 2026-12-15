@@ -12,6 +12,7 @@ import {
   formatPlanPrice,
 } from '../helpers/subscriptionHelpers'
 import { howItWorksFlexible, orderByCutoff } from '../helpers/subscriptionCadence'
+import { subscriptionHolidayBanner } from '../helpers/blockedDates'
 
 const HOW_IT_WORKS = [
   {
@@ -83,6 +84,7 @@ const SubscribeAndSave = () => {
 
   const savePercent = dates && dates.save_up_to_percent
   const cutoffPill = orderByCutoff()
+  const holidayBanner = subscriptionHolidayBanner()
 
   const sortedPlans = [...plans].sort((a, b) => {
     const aMain = a.meal_count >= 10 ? 0 : 1
@@ -193,11 +195,18 @@ const SubscribeAndSave = () => {
                 </div>
               )}
 
-              {dates && dates.first_delivery_label ? (
-                <p className="subscribe-cutoff-pill">
-                  Next delivery if you subscribe now: {dates.first_delivery_label}.
-                </p>
-              ) : null}
+              <div className="subscribe-footer-notices">
+                {dates && dates.first_delivery_label ? (
+                  <p className="subscribe-cutoff-pill">
+                    Next delivery if you subscribe now: {dates.first_delivery_label}.
+                  </p>
+                ) : null}
+
+                <div className="holiday-notice-banner subscribe-holiday-banner" role="status">
+                  <p className="holiday-notice-banner-title">{holidayBanner.title}</p>
+                  <p className="holiday-notice-banner-text">{holidayBanner.body}</p>
+                </div>
+              </div>
             </section>
           </div>
         )}

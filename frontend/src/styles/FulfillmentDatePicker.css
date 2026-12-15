@@ -1,0 +1,244 @@
+.fulfillment-date-picker {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.fulfillment-date-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  border: 1.5px solid #D8C7B0;
+  border-radius: 10px;
+  background: #fff;
+  font-family: var(--body-font);
+  font-size: 16px;
+  line-height: 1.25;
+  color: #000;
+  -webkit-text-fill-color: #000;
+  text-align: left;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.fulfillment-date-trigger.is-placeholder {
+  color: #757575;
+  -webkit-text-fill-color: #757575;
+}
+
+.fulfillment-date-trigger.is-open,
+.fulfillment-date-trigger:focus {
+  border-color: #EDA413;
+  box-shadow: 0 0 0 2px rgba(237, 164, 19, 0.25);
+  outline: none;
+}
+
+.fulfillment-date-trigger:disabled {
+  background: #F4F1EA;
+  color: #9a9a9a;
+  -webkit-text-fill-color: #9a9a9a;
+  cursor: not-allowed;
+}
+
+.fulfillment-date-trigger-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fulfillment-date-trigger-hint {
+  flex: 0 0 auto;
+  font-family: var(--body-font);
+  font-size: 14px;
+  font-variant: small-caps;
+  letter-spacing: 0.4px;
+  color: #BE7200;
+  -webkit-text-fill-color: #BE7200;
+}
+
+.fulfillment-date-popover {
+  /* In-flow (not absolute) so checkout overflow:hidden parents don't clip it */
+  position: relative;
+  z-index: 40;
+  margin-top: 8px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 14px 12px 12px;
+  background: #FFFBF3;
+  border: 1.5px solid #D8C7B0;
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12);
+}
+
+.fulfillment-date-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.fulfillment-date-month {
+  margin: 0;
+  font-family: var(--heading-font);
+  font-weight: 400;
+  font-size: 20px;
+  color: #000;
+  text-align: center;
+  flex: 1 1 auto;
+}
+
+.fulfillment-date-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1.5px solid #D8C7B0;
+  border-radius: 10px;
+  background: #fff;
+  color: #000;
+  -webkit-text-fill-color: #000;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.fulfillment-date-nav-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.fulfillment-date-weekdays,
+.fulfillment-date-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+}
+
+.fulfillment-date-weekday {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  font-family: var(--body-font);
+  font-size: 12px;
+  font-variant: small-caps;
+  letter-spacing: 0.4px;
+  color: #757575;
+}
+
+.fulfillment-date-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 1;
+  min-height: 40px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  font-family: var(--body-font);
+  font-size: 15px;
+  color: #000;
+  -webkit-text-fill-color: #000;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.fulfillment-date-cell.is-empty {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.fulfillment-date-cell.is-selected {
+  background: #EDA413;
+  color: #000;
+  -webkit-text-fill-color: #000;
+  font-weight: 500;
+}
+
+.fulfillment-date-cell.is-disabled,
+.fulfillment-date-cell:disabled {
+  color: #b5aaa0;
+  -webkit-text-fill-color: #b5aaa0;
+  background: #f4efe8;
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+
+.fulfillment-date-cell.is-holiday:disabled {
+  background: #fee8d4;
+  color: #a88a6a;
+  -webkit-text-fill-color: #a88a6a;
+}
+
+.fulfillment-date-cell:not(:disabled):hover,
+.fulfillment-date-cell:not(:disabled):focus-visible {
+  background: #FEE8D4;
+  outline: none;
+}
+
+.fulfillment-date-cell.is-selected:not(:disabled):hover,
+.fulfillment-date-cell.is-selected:not(:disabled):focus-visible {
+  background: #EDA413;
+}
+
+.fulfillment-date-legend {
+  margin: 10px 0 0;
+  font-family: var(--body-font);
+  font-size: 13px;
+  line-height: 1.35;
+  color: #757575;
+}
+
+@media (max-width: 768px) {
+  .fulfillment-date-picker,
+  .fulfillment-date-trigger,
+  .fulfillment-date-popover {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .fulfillment-date-cell {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .fulfillment-date-month {
+    font-size: 18px;
+  }
+}
+
+@media (max-width: 480px) {
+  .fulfillment-date-popover {
+    padding: 12px 10px 10px;
+  }
+
+  .fulfillment-date-weekday {
+    font-size: 11px;
+  }
+
+  .fulfillment-date-legend {
+    font-size: 12px;
+  }
+}

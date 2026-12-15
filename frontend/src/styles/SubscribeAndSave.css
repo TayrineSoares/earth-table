@@ -22,6 +22,60 @@
   box-sizing: border-box;
 }
 
+.subscribe-footer-notices {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: fit-content;
+  max-width: min(560px, 100%);
+  margin: 55px auto 0;
+  gap: 16px;
+  box-sizing: border-box;
+}
+
+.subscribe-footer-notices .subscribe-cutoff-pill {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.subscribe-holiday-banner {
+  margin: 0;
+  width: 100%;
+  max-width: 100%;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.holiday-notice-banner {
+  background: #FEE8D4;
+  border: 2px solid #EDA413;
+  border-radius: 15px;
+  padding: 14px 20px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.holiday-notice-banner-title {
+  font-family: var(--heading-font);
+  font-weight: 400;
+  font-size: 20px;
+  margin: 0 0 6px;
+  color: #000;
+}
+
+.holiday-notice-banner-text {
+  font-family: var(--body-font);
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 1.4;
+  margin: 0;
+  color: #000;
+  text-wrap: pretty;
+}
+
 .subscribe-hero {
   display: grid;
   grid-template-columns: 1.2fr 0.85fr;
@@ -429,6 +483,26 @@
     font-size: 28px;
   }
 
+  .subscribe-footer-notices,
+  .subscribe-holiday-banner,
+  .holiday-notice-banner {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .holiday-notice-banner {
+    padding: 14px 16px;
+  }
+
+  .holiday-notice-banner-title {
+    font-size: 18px;
+  }
+
+  .holiday-notice-banner-text {
+    font-size: 16px;
+  }
+
   .subscribe-subhead,
   .subscribe-how-step-body,
   .subscribe-helper,
@@ -494,6 +568,19 @@
 
   .subscribe-section-head h2 {
     font-size: 24px;
+  }
+
+  .subscribe-footer-notices {
+    gap: 14px;
+    margin-top: 36px;
+  }
+
+  .holiday-notice-banner-title {
+    font-size: 17px;
+  }
+
+  .holiday-notice-banner-text {
+    font-size: 14px;
   }
 
   .subscribe-subhead,

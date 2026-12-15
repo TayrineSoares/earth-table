@@ -1,3 +1,32 @@
+.holiday-notice-banner {
+  background: #FEE8D4;
+  border: 1.5px solid #EDA413;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 0 0 18px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.holiday-notice-banner-title {
+  font-family: var(--heading-font);
+  font-weight: 400;
+  font-size: 18px;
+  margin: 0 0 4px;
+  color: #000;
+}
+
+.holiday-notice-banner-text {
+  font-family: var(--body-font);
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 1.35;
+  margin: 0;
+  color: #000;
+  text-wrap: pretty;
+}
+
 .checkout-page-header-image {
   position: relative;
   overflow: hidden;
@@ -463,6 +492,21 @@
     font-size: 36px;
   }
 
+  .holiday-notice-banner {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 12px 14px;
+  }
+
+  .holiday-notice-banner-title {
+    font-size: 17px;
+  }
+
+  .holiday-notice-banner-text {
+    font-size: 14px;
+  }
+
   .special-note-container,
   .checkout-button {
     width: 100%;
@@ -495,7 +539,14 @@
     display: flex;
     gap: 10px;
   }
-  
+
+  .holiday-notice-banner-title {
+    font-size: 16px;
+  }
+
+  .holiday-notice-banner-text {
+    font-size: 13px;
+  }
 
   .checkout-item-title {
     font-size: 22px;

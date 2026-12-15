@@ -57,7 +57,17 @@ const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
 
 
 // BLOCKED HOLIDAYS FOR DELIVERY AND PICKUP 
-const BLOCKED_MMDD = new Set(["12-25", "12-26", "12-31", "01-01"]);
+const BLOCKED_MMDD = new Set([
+  "12-24",
+  "12-25",
+  "12-26",
+  "12-27",
+  "12-28",
+  "12-31",
+  "01-01",
+  "01-02",
+  "01-03",
+]);
 
 const isBlockedHoliday = (yyyyMmDd) => {
   if (!yyyyMmDd) return false;
@@ -71,7 +81,7 @@ const isBlockedHoliday = (yyyyMmDd) => {
 };
 
 const holidayError = (type) =>
-  `${type} is unavailable on holidays (Dec 25, Dec 26, Dec 31, Jan 1).`;
+  `${type} is unavailable on holidays (Dec 24–28 and Dec 31–Jan 3).`;
 
 
 

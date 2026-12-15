@@ -17,6 +17,11 @@ import {
   composeSpecialNote,
   deliveryAddressReady,
 } from '../helpers/specialNote';
+import {
+  holidayClosureBanner,
+  isBlockedHoliday,
+  blockedHolidaysLabel,
+} from '../helpers/blockedDates';
 
 const API_BASE =
   import.meta.env.VITE_API_BASE || "http://localhost:8080";
@@ -220,6 +225,9 @@ const Cart = ({ cart, removeOneFromCart, addOneFromCart, removeAll }) => {
     if (cart.length === 0) missing.push('Add items to your cart.');
     if (fulfillment === 'pickup') {
       if (!pickupDate) missing.push('Select a pickup date.');
+      else if (isBlockedHoliday(pickupDate)) {
+        missing.push(`Pickup is unavailable on holidays (${blockedHolidaysLabel()}).`);
+      }
       if (!pickupTime) missing.push('Select a pickup time.');
     } else {
       if (!postalValid) {
@@ -230,6 +238,9 @@ const Cart = ({ cart, removeOneFromCart, addOneFromCart, removeAll }) => {
         missing.push('Enter a postal code we can deliver to.');
       }
       if (!deliveryDate) missing.push('Select a delivery date.');
+      else if (isBlockedHoliday(deliveryDate)) {
+        missing.push(`Delivery is unavailable on holidays (${blockedHolidaysLabel()}).`);
+      }
       if (!deliveryAddressReady(deliveryAddress)) {
         missing.push('Add your full delivery address.');
       }
@@ -387,6 +398,8 @@ const Cart = ({ cart, removeOneFromCart, addOneFromCart, removeAll }) => {
     return cart.reduce((total, item) => total + item.quantity, 0);
   };
 
+  const holidayBanner = holidayClosureBanner();
+
   return (
     <div className="checkout-page subscribe-cart-page">
       <div className="checkout-page-header-image">
@@ -400,6 +413,11 @@ const Cart = ({ cart, removeOneFromCart, addOneFromCart, removeAll }) => {
 
         <div className="checkout-page-container">
           <div className="checkout-order-summary">
+            <div className="holiday-notice-banner" role="status">
+              <p className="holiday-notice-banner-title">{holidayBanner.title}</p>
+              <p className="holiday-notice-banner-text">{holidayBanner.body}</p>
+            </div>
+
             <div className="subscribe-summary-heading-row subscribe-summary-heading-row--count">
               <p className="subscribe-summary-heading">Order summary</p>
               <p className="subscribe-item-count">

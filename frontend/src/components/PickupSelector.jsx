@@ -1,6 +1,13 @@
 import '../styles/PickupSelector.css';
 import { useEffect, useMemo, useState } from 'react';
-import { isBlockedHoliday, blockedHolidaysLabel, formatLongDate, parseLocalYmd } from '../helpers/blockedDates';
+import {
+  isBlockedHoliday,
+  blockedHolidaysLabel,
+  formatAsYmd,
+  formatLongDate,
+  parseLocalYmd,
+} from '../helpers/blockedDates';
+import FulfillmentDatePicker from './FulfillmentDatePicker';
 
 const PickupSelector = ({
   pickupDate,
@@ -15,14 +22,6 @@ const PickupSelector = ({
   const [timeError, setTimeError] = useState('');
   const locked = Boolean(lockedDate);
 
-  // Format Date -> YYYY-MM-DD (local)
-  const formatAsInputDate = (date) => {
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, '0');
-    const d = String(date.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-  };
-
   // Parse YYYY-MM-DD as LOCAL date (no timezone shift)
   const parseLocal = parseLocalYmd;
   const lockedDateLabel = locked ? formatLongDate(lockedDate) : '';
@@ -33,7 +32,7 @@ const PickupSelector = ({
     t.setMinutes(t.getMinutes() + 24 * 60);
     return t;
   }, []);
-  const minDateStr = formatAsInputDate(minDateTime);
+  const minDateStr = formatAsYmd(minDateTime);
 
   useEffect(() => {
     if (!locked) return;
@@ -64,46 +63,42 @@ const PickupSelector = ({
     return SLOTS.filter(isSlotAllowed);
   }, [pickupDate, minDateStr]);
 
-  // iOS-safe: do NOT validate here
-  const handleDateChange = (e) => {
-    const value = e.target.value;
+  // Custom calendar only emits selectable days; keep safety net for stale state
+  const handleDateChange = (value) => {
     if (!value) return;
 
-    setDateError('');
-    setTimeError('');
-
-    onDateChange(value);
-    onTimeChange('');
-  };
-
-  // Validate AFTER picker closes
-  const handleDateBlur = () => {
-    if (!pickupDate) return;
-    if (locked) {
-      setDateError('');
-      return;
-    }
-
-    if (isBlockedHoliday(pickupDate)) {
+    if (isBlockedHoliday(value)) {
       setDateError(
-        `Pickup is unavailable on holidays (${blockedHolidaysLabel()}).`
+        `Pickup is unavailable on holidays (${blockedHolidaysLabel()}).`,
       );
       onTimeChange('');
       return;
     }
 
-    const selected = parseLocal(pickupDate);
+    const selected = parseLocal(value);
     const minDateOnly = parseLocal(minDateStr);
-
     if (selected < minDateOnly) {
       setDateError(`Earliest pickup date is ${minDateStr}.`);
-      onDateChange(minDateStr);
       onTimeChange('');
       return;
     }
 
     setDateError('');
+    setTimeError('');
+    onDateChange(value);
+    onTimeChange('');
   };
+
+  useEffect(() => {
+    if (locked || !pickupDate) return;
+    if (isBlockedHoliday(pickupDate)) {
+      setDateError(
+        `Pickup is unavailable on holidays (${blockedHolidaysLabel()}).`,
+      );
+      onDateChange('');
+      onTimeChange('');
+    }
+  }, [locked, pickupDate, onDateChange, onTimeChange]);
 
   const handleTimeChange = (e) => {
     const value = e.target.value;
@@ -171,14 +166,12 @@ const PickupSelector = ({
                 Pickup Date &amp; Time
               </label>
               <div className="pickup-datetime-controls">
-                <input
+                <FulfillmentDatePicker
                   id="pickup-date"
-                  type="date"
-                  className="pickup-input"
                   value={pickupDate}
                   min={minDateStr}
                   onChange={handleDateChange}
-                  onBlur={handleDateBlur}
+                  aria-label="Pickup date"
                 />
                 <select
                   id="pickup-time"
@@ -202,7 +195,8 @@ const PickupSelector = ({
                 </select>
               </div>
               <p className="pickup-hint">
-                Pickups require at least 24 hours&apos; notice.
+                Pickups require at least 24 hours&apos; notice. Closed
+                Dec 24–28 and Dec 31–Jan 3 for the holidays.
               </p>
               {dateError ? <p className="pickup-error">{dateError}</p> : null}
               {timeError ? <p className="pickup-error">{timeError}</p> : null}

@@ -1,5 +1,15 @@
 // Holidays that repeat every year (MM-DD)
-export const BLOCKED_MMDD = new Set(["12-25", "12-26", "12-31", "01-01"]);
+export const BLOCKED_MMDD = new Set([
+  "12-24",
+  "12-25",
+  "12-26",
+  "12-27",
+  "12-28",
+  "12-31",
+  "01-01",
+  "01-02",
+  "01-03",
+]);
 
 export function isBlockedHoliday(yyyyMmDd) {
   if (!yyyyMmDd) return false;
@@ -14,9 +24,43 @@ export function isBlockedHoliday(yyyyMmDd) {
   return BLOCKED_MMDD.has(mmdd);
 }
 
-// Optional: nice message for alerts/helpers
+/** Format a local Date as YYYY-MM-DD (no UTC shift). */
+export function formatAsYmd(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+/**
+ * Date is open for pickup/delivery: on/after min (YYYY-MM-DD) and not a holiday.
+ */
+export function isSelectableFulfillmentDate(yyyyMmDd, minYmd) {
+  if (!yyyyMmDd) return false;
+  if (minYmd && yyyyMmDd < minYmd) return false;
+  if (isBlockedHoliday(yyyyMmDd)) return false;
+  return true;
+}
+
+/** Short label for date-field errors */
 export function blockedHolidaysLabel() {
-  return "Dec 25, Dec 26, Dec 31, Jan 1";
+  return "Dec 24–28 and Dec 31–Jan 3";
+}
+
+/** Cart / checkout notice copy */
+export function holidayClosureBanner() {
+  return {
+    title: "We're taking a holiday break",
+    body: "No pickups or deliveries Dec 24–28 and Dec 31–Jan 3. Happy holidays!",
+  };
+}
+
+/** Subscribe & Save marketing notice (skip logic handled separately) */
+export function subscriptionHolidayBanner() {
+  return {
+    title: "Subscription boxes are on a holiday break",
+    body: "There won't be any boxes Dec 24–28 or Dec 31–Jan 3. Your weekly box starts again after the holidays. Happy holidays!",
+  };
 }
 
 /** Parse YYYY-MM-DD as a local calendar date (no UTC shift). */

@@ -3,7 +3,11 @@ import { useMemo, useEffect, useState } from "react";
 import {
   isBlockedHoliday,
   blockedHolidaysLabel,
+  formatAsYmd,
+  formatLongDate,
+  parseLocalYmd,
 } from "../helpers/blockedDates";
+import FulfillmentDatePicker from "./FulfillmentDatePicker";
 
 const pcRegex = /^[A-Za-z]\d[A-Za-z][ -]?\d[A-Za-z]\d$/; // Canadian postal code
 
@@ -23,19 +27,7 @@ export default function DeliverySelector({
   const [dateError, setDateError] = useState("");
   const locked = Boolean(lockedDate);
 
-  // Date -> "YYYY-MM-DD" LOCAL
-  const formatAsInputDate = (date) => {
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, "0");
-    const d = String(date.getDate()).padStart(2, "0");
-    return `${y}-${m}-${d}`;
-  };
-
-  // Parse "YYYY-MM-DD" as LOCAL (no TZ shift)
-  const parseLocal = (yyyyMmDd) => {
-    const [y, m, d] = yyyyMmDd.split("-").map(Number);
-    return new Date(y, m - 1, d); // local midnight
-  };
+  const parseLocal = parseLocalYmd;
 
   // --- strict 24h cutoff (now + 24h) ---
   const minDateTime = useMemo(() => {
@@ -43,24 +35,7 @@ export default function DeliverySelector({
     t.setMinutes(t.getMinutes() + 24 * 60);
     return t;
   }, []);
-  const minDateStr = formatAsInputDate(minDateTime);
-
-  const ordinal = (n) => {
-    const v = n % 100;
-    if (v >= 11 && v <= 13) return `${n}th`;
-    if (n % 10 === 1) return `${n}st`;
-    if (n % 10 === 2) return `${n}nd`;
-    if (n % 10 === 3) return `${n}rd`;
-    return `${n}th`;
-  };
-
-  const formatLongDate = (yyyyMmDd) => {
-    if (!yyyyMmDd) return "";
-    const date = parseLocal(yyyyMmDd);
-    const weekday = date.toLocaleDateString("en-US", { weekday: "long" });
-    const month = date.toLocaleDateString("en-US", { month: "long" });
-    return `${weekday}, ${month} ${ordinal(date.getDate())}`;
-  };
+  const minDateStr = formatAsYmd(minDateTime);
 
   const lockedDateLabel = locked ? formatLongDate(lockedDate) : "";
 
@@ -71,7 +46,6 @@ export default function DeliverySelector({
   }, [locked, lockedDate, deliveryDate, onDeliveryDateChange]);
 
   // Delivery window (start/end minutes from midnight)
-  const START_MIN = 11 * 60; // 11:00
   const END_MIN = 18 * 60; // 18:00
   const cutoffMinutes = minDateTime.getHours() * 60 + minDateTime.getMinutes();
 
@@ -98,43 +72,37 @@ export default function DeliverySelector({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [postalCode]);
 
-  // iOS-safe: do NOT validate/alert inside onChange (date picker fires while scrolling)
-  const handleDateChange = (e) => {
-    const selectedStr = e.target.value;
+  // Custom calendar only emits selectable days; keep safety net for stale state
+  const handleDateChange = (selectedStr) => {
     if (!selectedStr) return;
 
-    setDateError("");
-    onDeliveryDateChange(selectedStr);
-  };
-
-  // Validate AFTER picker closes
-  const handleDateBlur = () => {
-    if (!deliveryDate) return;
-    if (locked) {
-      setDateError("");
-      return;
-    }
-
-    // Block holidays (keep date visible; show error + prevent proceeding elsewhere)
-    if (isBlockedHoliday(deliveryDate)) {
+    if (isBlockedHoliday(selectedStr)) {
       setDateError(
         `Delivery is unavailable on holidays (${blockedHolidaysLabel()}).`,
       );
       return;
     }
 
-    // If date is before the earliest allowed date, snap to earliest
-    const selected = parseLocal(deliveryDate);
+    const selected = parseLocal(selectedStr);
     const minDateOnly = parseLocal(minDateStr);
-
     if (selected < minDateOnly) {
       setDateError(`Earliest delivery date is ${minDateStr}.`);
-      onDeliveryDateChange(minDateStr);
       return;
     }
 
     setDateError("");
+    onDeliveryDateChange(selectedStr);
   };
+
+  useEffect(() => {
+    if (locked || !deliveryDate) return;
+    if (isBlockedHoliday(deliveryDate)) {
+      setDateError(
+        `Delivery is unavailable on holidays (${blockedHolidaysLabel()}).`,
+      );
+      onDeliveryDateChange("");
+    }
+  }, [locked, deliveryDate, onDeliveryDateChange]);
 
   return (
     <section className="pickup-section">
@@ -198,21 +166,20 @@ export default function DeliverySelector({
               ) : null}
             </label>
             {locked ? null : (
-              <input
+              <FulfillmentDatePicker
                 id="delivery-date"
-                className="pickup-input"
-                type="date"
                 value={deliveryDate}
                 min={minDateStr}
                 onChange={handleDateChange}
-                onBlur={handleDateBlur}
+                aria-label="Delivery date"
               />
             )}
 
             {!locked ? (
               <p className="pickup-hint">
                 Deliveries require at least 24 hours&apos; notice. Delivery
-                window is 11:00 AM – 6:00 PM.
+                window is 11:00 AM – 6:00 PM. Closed Dec 24–28 and
+                Dec 31–Jan 3 for the holidays.
               </p>
             ) : null}
 
