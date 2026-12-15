@@ -9,6 +9,7 @@ const { sendEmail } = require('../utils/email');
 const {
   renderSubscriptionManageEmail,
   renderSubscriptionDeadlineEmail,
+  renderSubscriptionHolidayBreakEmail,
   renderOwnerSubscriptionEventEmail,
   renderOwnerRefundFailedEmail,
 } = require('../utils/emailTemplates');
@@ -1199,6 +1200,69 @@ async function sendDeadlineNotice(now = new Date()) {
   return { ok: true, ymd, emailed, skipped, failed: failures.length, failures };
 }
 
+const HOLIDAY_BREAK_PREF = 'holiday_break_2026';
+
+/**
+ * One-shot holiday-break announcement to active subscribers (once per user).
+ * Requires `{ force: true }` — do not send until copy is approved.
+ * No automatic cron day; admin triggers after preview.
+ */
+async function sendHolidayBreakNotice({ force = false } = {}) {
+  if (!force) {
+    return {
+      ok: false,
+      skipped: true,
+      reason: 'copy_not_approved',
+      hint: 'Pass force: true only after the email copy is approved.',
+    };
+  }
+
+  const { data: subs, error } = await supabase
+    .from('subscriptions')
+    .select('id, user_id')
+    .eq('status', 'active');
+  if (error) throw error;
+
+  const userIds = [...new Set((subs || []).map((row) => row.user_id).filter(Boolean))];
+  let emailed = 0;
+  let skipped = 0;
+  const failures = [];
+
+  for (const userId of userIds) {
+    try {
+      const user = await getUserByAuthId(userId);
+      if (!user?.email) {
+        skipped += 1;
+        continue;
+      }
+      const prefs = user.email_prefs && typeof user.email_prefs === 'object' && !Array.isArray(user.email_prefs)
+        ? { ...user.email_prefs }
+        : {};
+      if (prefs[HOLIDAY_BREAK_PREF]) {
+        skipped += 1;
+        continue;
+      }
+      const msg = renderSubscriptionHolidayBreakEmail({ firstName: user.first_name });
+      await sendCustomerEmail({ to: user.email, msg });
+      prefs[HOLIDAY_BREAK_PREF] = true;
+      await updateUserByAuthId(userId, { email_prefs: prefs });
+      emailed += 1;
+    } catch (err) {
+      failures.push({ user_id: userId, error: err.message || String(err) });
+      console.warn('[subscriptions] holiday break notice failed:', userId, err.message);
+    }
+  }
+
+  return {
+    ok: true,
+    emailed,
+    skipped,
+    failed: failures.length,
+    failures,
+    unique_users: userIds.length,
+  };
+}
+
 /**
  * Following Sunday after the charged/locked week — where a pending plan change starts.
  * Creates the row early so confirmed meals can land before Wednesday lock opens it.
@@ -1509,6 +1573,7 @@ module.exports = {
   changeSubscriptionPlan,
   sendPauseReminders,
   sendDeadlineNotice,
+  sendHolidayBreakNotice,
   notifyResumeAfterPaymentRecovery,
   notifyOwnerRefundFailed,
   assertResumeMealsReady,

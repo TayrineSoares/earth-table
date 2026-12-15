@@ -27,6 +27,7 @@ const {
   cancelSubscription,
   changeSubscriptionPlan,
   discontinuePlan,
+  sendHolidayBreakNotice,
 } = require('../queries/subscriptionManage');
 const { runPlanCharge, runMealLock } = require('../queries/subscriptionCharge');
 const { requireAdminOrCron, cronAuthorized } = require('../middleware/requireAdminOrCron');
@@ -160,6 +161,16 @@ router.post('/admin/run-lock', requireAdminOrCron, async (req, res) => {
     res.json(result);
   } catch (err) {
     handleError(res, err, '[POST /subscriptions/admin/run-lock]');
+  }
+});
+
+/** Send holiday-break announcement. Requires body.force === true after copy is approved. */
+router.post('/admin/send-holiday-break-notice', requireAdmin, async (req, res) => {
+  try {
+    const result = await sendHolidayBreakNotice({ force: Boolean(req.body?.force) });
+    res.status(result.ok ? 200 : 400).json(result);
+  } catch (err) {
+    handleError(res, err, '[POST /subscriptions/admin/send-holiday-break-notice]');
   }
 });
 

@@ -21,7 +21,18 @@
 const TZ = 'America/Toronto';
 
 // Same repeating holidays as frontend/src/helpers/blockedDates.js
-const BLOCKED_MMDD = new Set(['12-25', '12-26', '12-31', '01-01']);
+// Cook Sundays inside these ranges (e.g. Dec 27, Jan 3) are skipped — no charge, no box.
+const BLOCKED_MMDD = new Set([
+  '12-24',
+  '12-25',
+  '12-26',
+  '12-27',
+  '12-28',
+  '12-31',
+  '01-01',
+  '01-02',
+  '01-03',
+]);
 
 const WEEKDAY_NUM = {
   Sun: 0,
@@ -182,7 +193,7 @@ function nextLiveLockAt(now) {
   return torontoDate(next.year, next.month, next.day, LOCK_HOUR, LOCK_MINUTE);
 }
 
-/** First Sunday on or after `from`, skipping Dec 25/26/31 and Jan 1. */
+/** First Sunday on or after `from`, skipping blocked holiday MM-DDs. */
 function sundayOnOrAfter(from) {
   const p = torontoParts(from);
   const add = (7 - p.weekday) % 7;
@@ -322,7 +333,7 @@ function getTargetSundayYmd(now = new Date(), settings = {}) {
   return getSignupDates(now, settings).job_sunday;
 }
 
-/** Next cook Sunday after `ymdStr`, skipping Dec 25/26/31 and Jan 1. */
+/** Next cook Sunday after `ymdStr`, skipping blocked holiday MM-DDs. */
 function nextOpenSunday(ymdStr) {
   const start = parseYmdToronto(ymdStr);
   if (!start) return ymdStr;

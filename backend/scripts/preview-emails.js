@@ -20,6 +20,7 @@ const {
   renderSubscriptionChargeEmail,
   renderSubscriptionLockEmail,
   renderSubscriptionHolidaySkipEmail,
+  renderSubscriptionHolidayBreakEmail,
   renderOwnerLockEmail,
   renderOwnerFulfillmentEmail,
   renderOwnerSubscriptionEventEmail,
@@ -312,12 +313,15 @@ write('14b-subscription-lock-no-extras.html', renderSubscriptionLockEmail({
 write('15-holiday-user.html', renderSubscriptionHolidaySkipEmail({
   firstName: 'Tayrine',
   skippedSunday: 'Sunday, December 27',
-  nextSunday: 'Sunday, January 3',
+  nextSunday: 'Sunday, January 10',
 }).html);
 write('15b-holiday-owner.html', renderSubscriptionHolidaySkipEmail({
   skippedSunday: 'Sunday, December 27',
-  nextSunday: 'Sunday, January 3',
+  nextSunday: 'Sunday, January 10',
   owner: true,
+}).html);
+write('15c-holiday-break-announcement.html', renderSubscriptionHolidayBreakEmail({
+  firstName: 'Tayrine',
 }).html);
 write('17-owner-paused.html', renderOwnerSubscriptionEventEmail({
   ...subMail,

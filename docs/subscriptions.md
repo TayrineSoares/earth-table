@@ -56,7 +56,7 @@ Customers pick a weekly meal plan, meals, optional add-ons, and pickup or delive
 
 **Test overrides:** Admin → Weekly plans → `test_charge_at` / `test_lock_at` on `subscription_settings` (`id = 1`).
 
-**Holidays** (no charge, no box that Sunday): **Dec 25, 26, 31, Jan 1** — `subscriptionWeek.js` and `frontend/src/helpers/blockedDates.js`.
+**Holidays** (no charge, no box that Sunday): **Dec 24–28 and Dec 31–Jan 3** (cook Sundays in range, e.g. Dec 27 / Jan 3) — `subscriptionWeek.js` and `frontend/src/helpers/blockedDates.js`. Silent skip (no per-week holiday email); one announcement blast is separate.
 
 ### Historical job names (do not rename)
 

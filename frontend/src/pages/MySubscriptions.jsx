@@ -46,6 +46,7 @@ import {
   paymentFailedBanner,
   resumeByLock,
 } from '../helpers/subscriptionCadence'
+import { subscriptionHolidayBanner } from '../helpers/blockedDates'
 import { clearEditCart, seedEditCartForPlanChange, writeEditCart } from '../helpers/subscriptionCart'
 import '../styles/Cart.css'
 import '../styles/OrderHistory.css'
@@ -1284,6 +1285,8 @@ const MySubscriptions = ({ user }) => {
     )
   }
 
+  const holidayBanner = subscriptionHolidayBanner()
+
   return (
     <div className="order-history-page my-subscriptions-page">
       <div className="checkout-page-header-image">
@@ -1317,6 +1320,11 @@ const MySubscriptions = ({ user }) => {
           <>
             <div className="my-sub-page-header">
               <h1 className="my-sub-h1">My plans</h1>
+            </div>
+
+            <div className="holiday-notice-banner my-sub-holiday-banner" role="status">
+              <p className="holiday-notice-banner-title">{holidayBanner.title}</p>
+              <p className="holiday-notice-banner-text">{holidayBanner.body}</p>
             </div>
 
             {rows.map((row) => {

@@ -24,7 +24,6 @@ const {
 const {
   renderSubscriptionManageEmail,
   renderOwnerLockEmail,
-  renderSubscriptionHolidaySkipEmail,
   renderSubscriptionChargeEmail,
   renderSubscriptionLockEmail,
   renderSubscriptionMealMismatchEmail,
@@ -328,6 +327,15 @@ async function previousCycle(subscriptionId, beforeYmd) {
 }
 
 async function ensureCycle(sub, sunday, settings) {
+  if (isYmdBlocked(sunday)) {
+    const existing = await cycleForSunday(sub.id, sunday);
+    if (existing) return existing;
+    const openSunday = nextOpenSunday(sunday);
+    if (!openSunday || openSunday === sunday) {
+      throw new Error(`holiday_blocked:${sunday}`);
+    }
+    return ensureCycle(sub, openSunday, settings);
+  }
   const existing = await cycleForSunday(sub.id, sunday);
   if (existing) {
     const src = await previousCycle(sub.id, existing.delivery_date);
@@ -800,47 +808,81 @@ async function runPlanCharge({ force = false, now = new Date() } = {}) {
   return { ok: true, sunday, ...stats, failures };
 }
 
-async function skipHolidayWeek(sunday, chargeLabel) {
+/**
+ * Mark open cycles for a blocked holiday Sunday as skipped.
+ * No customer/owner holiday-skip emails (one-shot announcement is separate).
+ * If an open cycle was already paid (race / force), refund then clear paid cents.
+ */
+async function skipHolidayWeek(sunday, _chargeLabel) {
   const { data: cycles } = await supabase
     .from('subscription_cycles')
-    .select('id, subscription_id, status')
+    .select('*')
     .eq('delivery_date', sunday)
     .eq('status', 'open');
+
+  let skippedCycles = 0;
+  let refunded = 0;
+  let refundFailed = 0;
+
   for (const cycle of cycles || []) {
-    await supabase.from('subscription_cycles').update({ status: 'skipped' }).eq('id', cycle.id);
-  }
-  const subs = await loadSubsForSunday();
-  let emailed = 0;
-  for (const sub of subs) {
-    if (sub.status !== 'active') continue;
+    const paidSnapshot = {
+      plan_paid_cents: Number(cycle.plan_paid_cents) || 0,
+      stripe_payment_intent_id: cycle.stripe_payment_intent_id || null,
+      stripe_delivery_payment_intent_id: cycle.stripe_delivery_payment_intent_id || null,
+      stripe_plan_delta_payment_intent_id: cycle.stripe_plan_delta_payment_intent_id || null,
+      stripe_plan_delta_payment_intent_ids: cycle.stripe_plan_delta_payment_intent_ids || [],
+    };
+    const hadPaid = paidSnapshot.plan_paid_cents > 0
+      || Boolean(paidSnapshot.stripe_payment_intent_id)
+      || Boolean(paidSnapshot.stripe_delivery_payment_intent_id);
+
+    const { data: skipped, error: skipErr } = await supabase
+      .from('subscription_cycles')
+      .update({
+        status: 'skipped',
+        plan_paid_cents: 0,
+        addon_paid_cents: 0,
+      })
+      .eq('id', cycle.id)
+      .eq('status', 'open')
+      .select('id')
+      .maybeSingle();
+    if (skipErr) {
+      console.warn('[subscriptions] holiday skip update failed:', cycle.id, skipErr.message);
+      continue;
+    }
+    if (!skipped) continue;
+    skippedCycles += 1;
+
+    if (!hadPaid) continue;
     try {
-      const user = await getUserByAuthId(sub.user_id);
-      if (!user?.email) continue;
-      const nextSunday = sundayLabelFromYmd(nextOpenSunday(sunday));
-      const msg = renderSubscriptionHolidaySkipEmail({
-        firstName: user.first_name,
-        skippedSunday: sundayLabelFromYmd(sunday),
-        nextSunday,
-        chargeLabel,
+      const { refundCyclePaymentIntents } = require('./subscriptionRefunds');
+      const refund = await refundCyclePaymentIntents({
+        ...cycle,
+        ...paidSnapshot,
+      }, {
+        kind: 'subscription_holiday_skip_refund',
+        cycle_id: String(cycle.id),
+        delivery_date: String(sunday),
       });
-      await sendCustomerEmail({ to: user.email, msg });
-      emailed += 1;
+      if (refund.ok) refunded += 1;
+      else {
+        refundFailed += 1;
+        console.warn('[subscriptions] holiday skip refund failed:', cycle.id, refund.error);
+      }
     } catch (err) {
-      console.warn('[subscriptions] holiday skip email failed:', err.message);
+      refundFailed += 1;
+      console.warn('[subscriptions] holiday skip refund error:', cycle.id, err.message);
     }
   }
-  try {
-      const nextSunday = sundayLabelFromYmd(nextOpenSunday(sunday));
-      const msg = renderSubscriptionHolidaySkipEmail({
-        skippedSunday: sundayLabelFromYmd(sunday),
-        nextSunday,
-        owner: true,
-      });
-      await sendOwnerEmail(msg);
-    } catch (err) {
-      console.warn('[subscriptions] holiday owner email failed:', err.message);
-    }
-  return { emailed, skipped_cycles: (cycles || []).length };
+
+  return {
+    emailed: 0,
+    skipped_cycles: skippedCycles,
+    refunded,
+    refund_failed: refundFailed,
+    silent: true,
+  };
 }
 
 async function chargeAddons(sub, cycle, sunday) {
@@ -1059,6 +1101,14 @@ async function applyPendingAfterLock(sub) {
 async function openNextWeek(sub, lockedCycle, nextSunday, settings) {
   if (sub.status === 'cancelled' || sub.pending_status === 'cancelled') return;
   if (sub.status === 'paused' || sub.pending_status === 'paused') return;
+  let openSunday = nextSunday;
+  if (isYmdBlocked(openSunday)) {
+    openSunday = nextOpenSunday(openSunday);
+  }
+  if (!openSunday || isYmdBlocked(openSunday)) {
+    console.warn('[subscriptions] openNextWeek: no open Sunday after', nextSunday);
+    return;
+  }
   const plan = await getPlanById(sub.plan_id);
   const delivery = !!lockedCycle.delivery;
   const { data: next, error } = await supabase
@@ -1068,9 +1118,9 @@ async function openNextWeek(sub, lockedCycle, nextSunday, settings) {
       plan_id: sub.plan_id,
       plan_price_cents: Number(plan?.price_cents) || Number(lockedCycle.plan_price_cents) || 0,
       meal_count: Number(plan?.meal_count) || Number(lockedCycle.meal_count) || null,
-      cutoff_at: cutoffAtForSunday(nextSunday, settings) || getSignupDates(new Date(), settings || {}).cutoff_at,
-      delivery_date: nextSunday,
-      pickup_date: delivery ? null : nextSunday,
+      cutoff_at: cutoffAtForSunday(openSunday, settings) || getSignupDates(new Date(), settings || {}).cutoff_at,
+      delivery_date: openSunday,
+      pickup_date: delivery ? null : openSunday,
       status: 'open',
       delivery,
       delivery_postal_code: lockedCycle.delivery_postal_code,
@@ -1085,7 +1135,7 @@ async function openNextWeek(sub, lockedCycle, nextSunday, settings) {
     .single();
   if (error) {
     if (error.code === '23505') {
-      const existing = await cycleForSunday(sub.id, nextSunday);
+      const existing = await cycleForSunday(sub.id, openSunday);
       if (existing) await copyPlanMealsIfEmpty(existing, lockedCycle);
       return;
     }
@@ -1111,7 +1161,7 @@ async function openNextWeek(sub, lockedCycle, nextSunday, settings) {
       subscriptionId: sub.id,
       cycleId: next.id,
       sourceCycleId: lockedCycle.id,
-      deliveryDate: nextSunday,
+      deliveryDate: openSunday,
       need,
       got: mealQty,
       note: 'openNextWeek: locked qty ≠ plan meal_count',
@@ -1128,6 +1178,12 @@ async function runMealLock({ force = false, now = new Date() } = {}) {
   const sunday = dates.job_sunday;
   if (!force && await jobAlreadyFinished(sunday, 'thursday_lock')) {
     return { ok: true, skipped: true, reason: 'already_ran', sunday };
+  }
+  // Holiday Sundays: no add-ons, kitchen lock, or week emails (even under force).
+  if (isYmdBlocked(sunday)) {
+    const skipped = await skipHolidayWeek(sunday, dates.charge_label || '');
+    await recordRun(sunday, 'thursday_lock', { holiday: true, silent: true, ...skipped });
+    return { ok: true, holiday: true, sunday, ...skipped };
   }
   const nextSunday = nextOpenSunday(sunday);
   const subs = await loadSubsForSunday();

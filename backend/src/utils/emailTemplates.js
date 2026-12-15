@@ -1758,6 +1758,54 @@ function renderSubscriptionHolidaySkipEmail({
   return { subject, html, text };
 }
 
+/** One-shot holiday break announcement (Dec 2026 / Jan 2027). */
+function renderSubscriptionHolidayBreakEmail({ firstName } = {}) {
+  const name = firstName || 'there';
+  const manageHref = appUrl('/my-subscriptions');
+  const menuHref = appUrl('/products/category');
+  const subject = 'Subscription boxes will take a holiday break';
+  const preheader = "There won't be any boxes Dec 24–28 or Dec 31–Jan 3. Weekly boxes resume Sunday, January 10.";
+  const lead = 'Our subscription boxes will take a short holiday break. There won\'t be any boxes Dec 24–28 or Dec 31–Jan 3.';
+  const dec20 = 'If your next box is on Sunday, December 20, it will arrive as usual. Your weekly box starts again on Sunday, January 10.';
+  const alacarte = 'Need meals during the break? You can order à la carte for any pickup or delivery date that\'s open on the menu.';
+  const wishes = 'Happy holidays!';
+  const signoff = 'The Earth Table team';
+
+  const html = wrapEmail(`
+      ${eyebrow('Weekly subscription')}
+      ${h1(`Hi ${name},`)}
+      ${intro(lead)}
+      ${intro(dec20)}
+      ${intro(alacarte)}
+      ${intro(wishes)}
+      ${ctaLink(menuHref, 'Order à la carte')}
+      ${ctaLink(manageHref, 'My Subscriptions')}
+      <p style="margin:0 0 24px; font-size:15px; line-height:1.55; color:${C_INK}; font-family:${FONT};">${signoff}</p>
+  `, {
+    preheader,
+    replyOk: true,
+    title: subject,
+  });
+
+  const text = `Hi ${name},
+
+${lead}
+
+${dec20}
+
+${alacarte}
+
+${wishes}
+${signoff}
+
+Order à la carte: ${menuHref}
+My Subscriptions: ${manageHref}
+
+Questions? Email us at hello@earthtableco.ca.`;
+
+  return { subject, html, text };
+}
+
 function boxMealCount(row) {
   const n = Number(row?.mealCount);
   if (n > 0) return n;
@@ -2685,6 +2733,7 @@ module.exports = {
   renderSubscriptionUpdatedEmail,
   renderSubscriptionManageEmail,
   renderSubscriptionHolidaySkipEmail,
+  renderSubscriptionHolidayBreakEmail,
   renderOwnerLockEmail,
   renderOwnerPaymentFailedEmail,
   renderOwnerRefundFailedEmail,

@@ -19,6 +19,13 @@
   margin: 0 0 36px;
 }
 
+.my-sub-holiday-banner {
+  margin: 0 0 28px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
 .my-sub-h1 {
   font-family: var(--heading-font);
   font-weight: 400;
