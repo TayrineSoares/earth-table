@@ -12,6 +12,7 @@ import {
 import { DELIVERY_WINDOW, PICKUP_ADDRESS, setOrderPickedUp } from '../helpers/orderHelpers';
 import { formatDueShort, todayYmdToronto } from '../helpers/orderAdminHelpers';
 import { parseSpecialNote } from '../helpers/specialNote';
+import { subscriptionHolidayBanner } from '../helpers/blockedDates';
 import '../styles/PromoAdmin.css';
 import '../styles/SubscriptionAdmin.css';
 import '../styles/AdminShared.css';
@@ -474,6 +475,7 @@ const SubscriberAdmin = () => {
   const pausedCount = rows.filter((row) => row.status !== 'active').length;
   const openTitle = 'Plans are not locked yet';
   const openBody = `Please be mindful that meals and add-ons may still change by ${cutoffLabel}.`;
+  const holidayNotice = subscriptionHolidayBanner();
   const selectView = (next) => {
     setView(next);
     setExpandedId(null);
@@ -564,34 +566,43 @@ const SubscriberAdmin = () => {
         />
 
         {sundayView ? (
-          <div className={`sub-admin-banner ${weekLocked ? 'is-locked' : 'is-open'}`} role="status">
+          <>
+            <div className={`sub-admin-banner ${weekLocked ? 'is-locked' : 'is-open'}`} role="status">
+                <div className="sub-admin-banner-copy">
+                  {weekLocked ? (
+                    <>
+                      <p className="sub-admin-banner-title">
+                        {view === 'next' ? 'Next week is locked' : 'This week is locked'}
+                      </p>
+                      <p className="sub-admin-banner-text">
+                        {view === 'next'
+                          ? 'Meals and add-ons are final for next week.'
+                          : 'Meals and add-ons are final for this week.'}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="sub-admin-banner-title">{openTitle}</p>
+                      <p className="sub-admin-banner-text">{openBody}</p>
+                    </>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className="sub-admin-print-button"
+                  onClick={handlePrint}
+                >
+                  Print the summary
+                </button>
+            </div>
+
+            <div className="sub-admin-banner is-holiday" role="status">
               <div className="sub-admin-banner-copy">
-                {weekLocked ? (
-                  <>
-                    <p className="sub-admin-banner-title">
-                      {view === 'next' ? 'Next week is locked' : 'This week is locked'}
-                    </p>
-                    <p className="sub-admin-banner-text">
-                      {view === 'next'
-                        ? 'Meals and add-ons are final for next week.'
-                        : 'Meals and add-ons are final for this week.'}
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <p className="sub-admin-banner-title">{openTitle}</p>
-                    <p className="sub-admin-banner-text">{openBody}</p>
-                  </>
-                )}
+                <p className="sub-admin-banner-title">{holidayNotice.title}</p>
+                <p className="sub-admin-banner-text">{holidayNotice.body}</p>
               </div>
-              <button
-                type="button"
-                className="sub-admin-print-button"
-                onClick={handlePrint}
-              >
-                Print the summary
-              </button>
-          </div>
+            </div>
+          </>
         ) : null}
 
         {error ? <p className="sub-admin-error">{error}</p> : null}
