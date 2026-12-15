@@ -161,7 +161,22 @@
 
 .sub-admin-banner.is-holiday {
   background: #FEE8D4;
-  border: 2px solid #EDA413;
+  border: 1.5px solid #EDA413;
+  margin-top: 1rem;
+}
+
+.sub-admin-banner.is-holiday.is-compact {
+  padding: 12px 14px;
+}
+
+.sub-admin-banner.is-holiday.is-compact .sub-admin-banner-title {
+  font-size: 18px;
+  margin: 0 0 4px;
+}
+
+.sub-admin-banner.is-holiday.is-compact .sub-admin-banner-text {
+  font-size: 13px;
+  line-height: 1.35;
 }
 
 .sub-admin-banner-title {

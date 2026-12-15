@@ -566,43 +566,34 @@ const SubscriberAdmin = () => {
         />
 
         {sundayView ? (
-          <>
-            <div className={`sub-admin-banner ${weekLocked ? 'is-locked' : 'is-open'}`} role="status">
-                <div className="sub-admin-banner-copy">
-                  {weekLocked ? (
-                    <>
-                      <p className="sub-admin-banner-title">
-                        {view === 'next' ? 'Next week is locked' : 'This week is locked'}
-                      </p>
-                      <p className="sub-admin-banner-text">
-                        {view === 'next'
-                          ? 'Meals and add-ons are final for next week.'
-                          : 'Meals and add-ons are final for this week.'}
-                      </p>
-                    </>
-                  ) : (
-                    <>
-                      <p className="sub-admin-banner-title">{openTitle}</p>
-                      <p className="sub-admin-banner-text">{openBody}</p>
-                    </>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  className="sub-admin-print-button"
-                  onClick={handlePrint}
-                >
-                  Print the summary
-                </button>
-            </div>
-
-            <div className="sub-admin-banner is-holiday" role="status">
+          <div className={`sub-admin-banner ${weekLocked ? 'is-locked' : 'is-open'}`} role="status">
               <div className="sub-admin-banner-copy">
-                <p className="sub-admin-banner-title">{holidayNotice.title}</p>
-                <p className="sub-admin-banner-text">{holidayNotice.body}</p>
+                {weekLocked ? (
+                  <>
+                    <p className="sub-admin-banner-title">
+                      {view === 'next' ? 'Next week is locked' : 'This week is locked'}
+                    </p>
+                    <p className="sub-admin-banner-text">
+                      {view === 'next'
+                        ? 'Meals and add-ons are final for next week.'
+                        : 'Meals and add-ons are final for this week.'}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="sub-admin-banner-title">{openTitle}</p>
+                    <p className="sub-admin-banner-text">{openBody}</p>
+                  </>
+                )}
               </div>
-            </div>
-          </>
+              <button
+                type="button"
+                className="sub-admin-print-button"
+                onClick={handlePrint}
+              >
+                Print the summary
+              </button>
+          </div>
         ) : null}
 
         {error ? <p className="sub-admin-error">{error}</p> : null}
@@ -868,6 +859,15 @@ const SubscriberAdmin = () => {
             </table>
           </div>
         )}
+
+        {sundayView ? (
+          <div className="sub-admin-banner is-holiday is-compact" role="status">
+            <div className="sub-admin-banner-copy">
+              <p className="sub-admin-banner-title">{holidayNotice.title}</p>
+              <p className="sub-admin-banner-text">{holidayNotice.body}</p>
+            </div>
+          </div>
+        ) : null}
       </div>
 
       <div className="sub-admin-print" aria-hidden="true">
