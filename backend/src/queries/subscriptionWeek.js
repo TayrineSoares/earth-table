@@ -193,11 +193,18 @@ function nextLiveLockAt(now) {
   return torontoDate(next.year, next.month, next.day, LOCK_HOUR, LOCK_MINUTE);
 }
 
-/** First Sunday on or after `from`, skipping blocked holiday MM-DDs. */
-function sundayOnOrAfter(from) {
+/** Calendar Sunday on or after `from`, including blocked holidays. */
+function calendarSundayOnOrAfter(from) {
   const p = torontoParts(from);
   const add = (7 - p.weekday) % 7;
-  return skipHolidaySundays(addCalendarDays(p.year, p.month, p.day, add));
+  const day = addCalendarDays(p.year, p.month, p.day, add);
+  return torontoDate(day.year, day.month, day.day, 0, 0);
+}
+
+/** First open Sunday on or after `from`, skipping blocked holiday MM-DDs. */
+function sundayOnOrAfter(from) {
+  const cal = torontoParts(calendarSundayOnOrAfter(from));
+  return skipHolidaySundays({ year: cal.year, month: cal.month, day: cal.day });
 }
 
 function skipHolidaySundays(day) {
@@ -298,7 +305,9 @@ function getSignupDates(now = new Date(), settings = {}) {
   // If the Sunday after the next lock is the same Sunday they just missed
   // (common when a test lock fires before this week's Wednesday), skip ahead.
   if (missedLockAt) {
-    const missedSunday = sundayOnOrAfter(missedLockAt);
+    // Job target is the calendar Sunday of the lock that just passed, even if
+    // that Sunday is a holiday. Customer first-delivery still skips holidays.
+    const missedSunday = calendarSundayOnOrAfter(missedLockAt);
     const missedParts = torontoParts(missedSunday);
     lockedDeliveryDate = ymd(missedParts.year, missedParts.month, missedParts.day);
     const firstParts = torontoParts(firstDeliveryAt);

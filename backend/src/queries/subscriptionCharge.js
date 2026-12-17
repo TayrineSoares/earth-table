@@ -570,6 +570,7 @@ async function markPaymentFailed(sub, sunday, cutoffLabel, stripeErr, cycle = nu
 }
 
 async function sendChargeNotice(sub, cycle, sunday, dates, chargeResult) {
+  if (isYmdBlocked(sunday)) return;
   const user = await getUserByAuthId(sub.user_id);
   if (!user?.email) return;
   const charged = !!chargeResult?.charged;
@@ -599,6 +600,7 @@ async function sendChargeNotice(sub, cycle, sunday, dates, chargeResult) {
 }
 
 async function sendLockNotice(sub, cycle, sunday, addonResult) {
+  if (isYmdBlocked(sunday)) return;
   const user = await getUserByAuthId(sub.user_id);
   if (!user?.email) return;
   const items = await cycleItemsByCycleId(cycle.id);
@@ -650,7 +652,7 @@ async function mealCountMismatch(sub, cycle) {
 }
 
 async function sendMealMismatchNotices(sub, cycle, sunday, mismatch) {
-  if (!mismatch) return;
+  if (!mismatch || isYmdBlocked(sunday)) return;
   const labeled = await sluggedItems(mismatch.meals);
   const mealLines = itemsByKind(labeled, 'plan');
   const deliveryLabel = sundayLabelFromYmd(sunday);
