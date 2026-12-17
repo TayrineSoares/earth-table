@@ -58,7 +58,7 @@ export function holidayClosureBanner() {
 /** Subscribe & Save / My Plans / admin notice */
 export function subscriptionHolidayBanner() {
   return {
-    title: "Subscription boxes will be on a holiday break",
+    title: "Subscription boxes are on a holiday break",
     body: "There won't be any boxes Dec 24–28 or Dec 31–Jan 3. Weekly box starts again after the holidays. Dec 20 still ships; next open Sunday after the break is January 10.",
   };
 }
