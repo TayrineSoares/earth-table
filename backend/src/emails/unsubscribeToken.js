@@ -4,6 +4,16 @@ function hmacSecret() {
   return String(process.env.CRON_SECRET || '');
 }
 
+function marketingHmacSecret() {
+  return String(process.env.MARKETING_UNSUBSCRIBE_SECRET || '');
+}
+
+function assertMarketingUnsubscribeSecret() {
+  if (!marketingHmacSecret()) {
+    throw new Error('MARKETING_UNSUBSCRIBE_SECRET is missing. Marketing emails cannot be sent.');
+  }
+}
+
 function sign(value) {
   return crypto.createHmac('sha256', hmacSecret()).update(`unsubscribe:${value}`).digest('base64url');
 }
@@ -44,12 +54,12 @@ function unsubscribeUrl(userId) {
 }
 
 function marketingSign(value) {
-  return crypto.createHmac('sha256', hmacSecret()).update(`marketing-unsubscribe:${value}`).digest('base64url');
+  return crypto.createHmac('sha256', marketingHmacSecret()).update(`marketing-unsubscribe:${value}`).digest('base64url');
 }
 
 function createMarketingUnsubscribeToken(userId) {
   const id = String(userId || '');
-  if (!id || !hmacSecret()) return '';
+  if (!id || !marketingHmacSecret()) return '';
   const payload = Buffer.from(id, 'utf8').toString('base64url');
   return `${payload}.${marketingSign(id)}`;
 }
@@ -57,7 +67,7 @@ function createMarketingUnsubscribeToken(userId) {
 function verifyMarketingUnsubscribeToken(token) {
   const raw = String(token || '').trim();
   const dot = raw.lastIndexOf('.');
-  if (dot < 1 || !hmacSecret()) return null;
+  if (dot < 1 || !marketingHmacSecret()) return null;
   const payload = raw.slice(0, dot);
   const sig = raw.slice(dot + 1);
   let userId;
@@ -75,10 +85,35 @@ function verifyMarketingUnsubscribeToken(token) {
   return userId;
 }
 
+const LIVE_MARKETING_SITE = 'https://earthtableco.ca';
+const LIVE_MARKETING_API = 'https://earth-table-backend-earth-table.vercel.app';
+
 function marketingPublicBase() {
   const explicit = String(process.env.MARKETING_SITE_URL || '').replace(/\/+$/, '');
   if (explicit) return explicit;
-  return 'https://earthtableco.ca';
+  return LIVE_MARKETING_SITE;
+}
+
+function marketingApiBase() {
+  return String(process.env.PUBLIC_API_URL || LIVE_MARKETING_API).replace(/\/+$/, '');
+}
+
+function isLocalOrInsecureUrl(url) {
+  const value = String(url || '').toLowerCase();
+  return !value.startsWith('https://')
+    || value.includes('localhost')
+    || value.includes('127.0.0.1');
+}
+
+function assertLiveMarketingLinks() {
+  const site = marketingPublicBase();
+  const api = marketingApiBase();
+  if (site !== LIVE_MARKETING_SITE || api !== LIVE_MARKETING_API) {
+    throw new Error('Marketing links must use the live site and live API, never localhost.');
+  }
+  if (isLocalOrInsecureUrl(site) || isLocalOrInsecureUrl(api)) {
+    throw new Error('Marketing links must use the live site and live API, never localhost.');
+  }
 }
 
 function marketingUnsubscribeUrl(userId) {
@@ -90,8 +125,7 @@ function marketingUnsubscribeUrl(userId) {
 function marketingUnsubscribeApiUrl(userId) {
   const token = createMarketingUnsubscribeToken(userId);
   if (!token) return '';
-  const apiBase = String(process.env.PUBLIC_API_URL || 'https://earth-table-backend-earth-table.vercel.app').replace(/\/+$/, '');
-  return `${apiBase}/api/email/unsubscribe/marketing?token=${encodeURIComponent(token)}`;
+  return `${marketingApiBase()}/api/email/unsubscribe/marketing?token=${encodeURIComponent(token)}`;
 }
 
 module.exports = {
@@ -103,4 +137,9 @@ module.exports = {
   marketingUnsubscribeUrl,
   marketingUnsubscribeApiUrl,
   marketingPublicBase,
+  marketingHmacSecret,
+  assertMarketingUnsubscribeSecret,
+  assertLiveMarketingLinks,
+  LIVE_MARKETING_SITE,
+  LIVE_MARKETING_API,
 };

@@ -45,7 +45,7 @@ Support email: **hello@earthtableco.ca**.
 - Reminder URL: `/unsubscribe?token=…`. `POST /api/email/unsubscribe` sets `email_prefs.wednesday_reminder` + `pause_reminder` to `false`. The reminder page still POSTs on open.
 - Marketing URL: `/unsubscribe/marketing?token=…`. Opening the page does **not** opt out. The page POSTs `/api/email/unsubscribe/marketing` after the person confirms. That sets `email_prefs.marketing` to `false` and leaves reminder prefs unchanged.
 - List-Unsubscribe one-click stays `POST` to the live API. A `GET` to that API URL redirects to `/unsubscribe/marketing` with the token and does not opt anyone out.
-- Marketing HMAC uses a different purpose string (`marketing-unsubscribe:`) so reminder tokens cannot opt someone out of marketing.
+- Marketing HMAC uses `MARKETING_UNSUBSCRIBE_SECRET` and a different purpose string (`marketing-unsubscribe:`). Reminder tokens stay on `CRON_SECRET`. If the marketing secret is missing, sends are refused and do not fall back to `CRON_SECRET`.
 - Charge receipts and other transactional mail **still send** — see [subscriptions.md](./subscriptions.md).
 
 ---

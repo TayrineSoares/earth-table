@@ -10,12 +10,16 @@ const emailRoutes = require('../src/routes/emailRoutes');
 describe('marketing List-Unsubscribe', () => {
   let app;
   const previousSecret = process.env.CRON_SECRET;
+  const previousMarketingSecret = process.env.MARKETING_UNSUBSCRIBE_SECRET;
   const previousApi = process.env.PUBLIC_API_URL;
+  const previousSite = process.env.MARKETING_SITE_URL;
   const updates = [];
 
   before(() => {
     process.env.CRON_SECRET = process.env.CRON_SECRET || 'test-secret';
+    process.env.MARKETING_UNSUBSCRIBE_SECRET = 'marketing-test-secret';
     delete process.env.PUBLIC_API_URL;
+    delete process.env.MARKETING_SITE_URL;
     app = require('../app');
   });
 
@@ -41,8 +45,12 @@ describe('marketing List-Unsubscribe', () => {
   after(() => {
     if (previousSecret == null) delete process.env.CRON_SECRET;
     else process.env.CRON_SECRET = previousSecret;
+    if (previousMarketingSecret == null) delete process.env.MARKETING_UNSUBSCRIBE_SECRET;
+    else process.env.MARKETING_UNSUBSCRIBE_SECRET = previousMarketingSecret;
     if (previousApi == null) delete process.env.PUBLIC_API_URL;
     else process.env.PUBLIC_API_URL = previousApi;
+    if (previousSite == null) delete process.env.MARKETING_SITE_URL;
+    else process.env.MARKETING_SITE_URL = previousSite;
   });
 
   it('points List-Unsubscribe at the live API and includes the token', () => {

@@ -59,7 +59,8 @@ Dual mounts (`/path` and `/api/path`) share the same handler unless noted.
 |---|---|
 | Stripe webhook signature | `POST /webhook` |
 | `CRON_SECRET` | `/cron/*`, subscription `admin/run-charge` + `run-lock` |
-| Unsubscribe HMAC (`CRON_SECRET`-based) | `POST /email/unsubscribe`, `POST /email/unsubscribe/marketing` |
+| Reminder unsubscribe HMAC (`CRON_SECRET`) | `POST /email/unsubscribe` |
+| Marketing unsubscribe HMAC (`MARKETING_UNSUBSCRIBE_SECRET`) | `POST /email/unsubscribe/marketing` |
 | Stripe Checkout `sessionId` in path | order / signup / card-setup confirm GETs |
 
 ## Residual (not auth bugs)

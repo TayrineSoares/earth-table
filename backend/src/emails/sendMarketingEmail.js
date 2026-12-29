@@ -5,6 +5,8 @@ const { renderJanuaryPromoEmail } = require('../utils/emailTemplates');
 const {
   marketingUnsubscribeUrl,
   marketingUnsubscribeApiUrl,
+  assertMarketingUnsubscribeSecret,
+  assertLiveMarketingLinks,
 } = require('./unsubscribeToken');
 
 const TEST_CAMPAIGN = 'january15-2027-test';
@@ -110,6 +112,8 @@ async function sendMarketingEmail({
   unsubscribeHref,
 } = {}) {
   if (!campaign) throw new Error('Marketing campaign is required.');
+  assertMarketingUnsubscribeSecret();
+  assertLiveMarketingLinks();
   assertCampaignSendAllowed(campaign);
   if (!userId) throw new Error('Marketing userId is required.');
   const href = String(unsubscribeHref || marketingUnsubscribeUrl(userId) || '').trim();

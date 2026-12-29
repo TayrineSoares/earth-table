@@ -127,7 +127,9 @@ test('live January send is blocked before January 4, 2027 Toronto', () => {
 
 test('marketing unsubscribe tokens are distinct from reminder tokens', () => {
   const previous = process.env.CRON_SECRET;
+  const previousMarketing = process.env.MARKETING_UNSUBSCRIBE_SECRET;
   process.env.CRON_SECRET = 'test-secret';
+  process.env.MARKETING_UNSUBSCRIBE_SECRET = 'marketing-test-secret';
   try {
     const userId = 'user-123';
     const reminder = createUnsubscribeToken(userId);
@@ -139,5 +141,24 @@ test('marketing unsubscribe tokens are distinct from reminder tokens', () => {
   } finally {
     if (previous == null) delete process.env.CRON_SECRET;
     else process.env.CRON_SECRET = previous;
+    if (previousMarketing == null) delete process.env.MARKETING_UNSUBSCRIBE_SECRET;
+    else process.env.MARKETING_UNSUBSCRIBE_SECRET = previousMarketing;
+  }
+});
+
+test('marketing tokens do not fall back to CRON_SECRET', () => {
+  const previous = process.env.CRON_SECRET;
+  const previousMarketing = process.env.MARKETING_UNSUBSCRIBE_SECRET;
+  process.env.CRON_SECRET = 'test-secret';
+  delete process.env.MARKETING_UNSUBSCRIBE_SECRET;
+  try {
+    assert.equal(createMarketingUnsubscribeToken('user-123'), '');
+    assert.equal(verifyMarketingUnsubscribeToken('anything'), null);
+    assert.equal(verifyUnsubscribeToken(createUnsubscribeToken('user-123')), 'user-123');
+  } finally {
+    if (previous == null) delete process.env.CRON_SECRET;
+    else process.env.CRON_SECRET = previous;
+    if (previousMarketing == null) delete process.env.MARKETING_UNSUBSCRIBE_SECRET;
+    else process.env.MARKETING_UNSUBSCRIBE_SECRET = previousMarketing;
   }
 });
