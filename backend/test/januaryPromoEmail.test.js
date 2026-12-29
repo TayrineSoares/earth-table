@@ -34,24 +34,43 @@ test('january promo email uses the approved copy and marketing footer', () => {
     unsubscribeHref: 'https://earthtableco.ca/unsubscribe/marketing?token=abc',
   });
   assert.equal(msg.subject, '15% off your January orders');
+  assert.equal(msg.preheader, 'Use code JANUARY15 on orders of $50 or more.');
   assert.match(msg.html, /Hi Emily,/);
-  assert.match(msg.html, /Happy New Year! We're back from our holiday break, and if cooking is the last thing on your mind, we can take a few meals off your plate this month\./);
-  assert.match(msg.text, /Happy New Year! We're back from our holiday break, and if cooking is the last thing on your mind, we can take a few meals off your plate this month\./);
-  assert.match(msg.html, /Sign in, add your meals to the cart and enter the code at checkout\./);
-  assert.match(msg.html, /<strong>15% off regular menu orders of \$50 or more, all January<\/strong>/);
+  assert.match(msg.html, />Happy New Year!</);
+  assert.match(msg.text, /^Hi Emily,\n\nHappy New Year!\n/m);
+  assert.match(msg.html, /As a thank you for being part of Earth Table, here's <strong>15% off regular menu orders of \$50 or more, all January<\/strong>\./);
+  assert.match(msg.text, /As a thank you for being part of Earth Table, here's 15% off regular menu orders of \$50 or more, all January\./);
   assert.match(msg.html, /<strong>Your code: JANUARY15<\/strong>/);
+  assert.match(msg.text, /^Your code: JANUARY15$/m);
+  assert.match(msg.html, /Sign in, add your meals to the cart and enter the code at checkout\./);
+  assert.match(msg.text, /Sign in, add your meals to the cart and enter the code at checkout\./);
+  assert.match(msg.html, /href="https:\/\/earthtableco\.ca\/products\/category"/);
+  assert.match(msg.html, />Order now</);
+  assert.match(msg.text, /Order now: https:\/\/earthtableco\.ca\/products\/category/);
+  assert.match(msg.html, /See you at the table,/);
+  assert.match(msg.html, /The Earth Table team/);
+  assert.match(msg.text, /See you at the table,\nThe Earth Table team/);
+  assert.match(msg.html, /Valid on orders placed January 1 to 31, 2027\. \$50 minimum before discount, taxes and delivery\. Can be used multiple times\. Not valid on subscriptions or custom meals, or with referral codes\./);
+  assert.match(msg.text, /Valid on orders placed January 1 to 31, 2027\. \$50 minimum before discount, taxes and delivery\. Can be used multiple times\. Not valid on subscriptions or custom meals, or with referral codes\./);
   assert.match(msg.html, /You're receiving this email because you're an Earth Table customer\./);
   assert.match(msg.text, /You're receiving this email because you're an Earth Table customer\./);
   assert.match(msg.html, /Earth Table Co\., 77 Woodstream Blvd, Vaughan, ON/);
+  assert.match(msg.text, /Earth Table Co\., 77 Woodstream Blvd, Vaughan, ON \| earthtableco\.ca \| Unsubscribe: https:\/\/earthtableco\.ca\/unsubscribe\/marketing\?token=abc/);
   assert.match(msg.html, /unsubscribe\/marketing\?token=abc/);
   assert.match(msg.text, /Hi Emily,/);
   assert.doesNotMatch(msg.html, /Hi emily,/);
+  assert.doesNotMatch(msg.html, /We're back from our holiday break/);
+  assert.doesNotMatch(msg.text, /We're back from our holiday break/);
+  assert.doesNotMatch(msg.html, /Use it as many times as you like/);
+  assert.doesNotMatch(msg.text, /Use it as many times as you like/);
 });
 
 test('january promo greeting falls back when first name is missing', () => {
   const msg = renderJanuaryPromoEmail({ firstName: '  ' });
   assert.match(msg.html, /Hi there,/);
   assert.match(msg.text, /Hi there,/);
+  assert.match(msg.html, /Happy New Year!/);
+  assert.match(msg.text, /Happy New Year!/);
 });
 
 test('promo clock override is ignored in production', () => {

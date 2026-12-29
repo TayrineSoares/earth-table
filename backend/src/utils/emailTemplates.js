@@ -2782,27 +2782,26 @@ function renderJanuaryPromoEmail({ firstName, unsubscribeHref } = {}) {
   const greeting = formatted ? `Hi ${formatted},` : 'Hi there,';
   const menuHref = 'https://earthtableco.ca/products/category';
   const subject = '15% off your January orders';
-  const preheader = 'Use code JANUARY15 on orders of $50 or more, until January 31.';
+  const preheader = 'Use code JANUARY15 on orders of $50 or more.';
   const unsub = String(unsubscribeHref || '').trim();
 
   const html = wrapMarketingEmail(`
       <p style="margin:0 0 16px; font-size:16px; line-height:1.55; color:${C_INK}; font-family:${FONT};">${greeting}</p>
-      <p style="margin:0 0 16px; font-size:16px; line-height:1.55; color:${C_INK}; font-family:${FONT};">Happy New Year! We're back from our holiday break, and if cooking is the last thing on your mind, we can take a few meals off your plate this month.</p>
-      <p style="margin:0 0 16px; font-size:16px; line-height:1.55; color:${C_INK}; font-family:${FONT};">As a thank you for being part of Earth Table, here's <strong>15% off regular menu orders of $50 or more, all January</strong>. Use it as many times as you like.</p>
+      <p style="margin:0 0 16px; font-size:16px; line-height:1.55; color:${C_INK}; font-family:${FONT};">Happy New Year!</p>
+      <p style="margin:0 0 16px; font-size:16px; line-height:1.55; color:${C_INK}; font-family:${FONT};">As a thank you for being part of Earth Table, here's <strong>15% off regular menu orders of $50 or more, all January</strong>.</p>
       <p style="margin:0 0 16px; font-size:16px; line-height:1.55; color:${C_INK}; font-family:${FONT};"><strong>Your code: JANUARY15</strong></p>
       <p style="margin:0 0 16px; font-size:16px; line-height:1.55; color:${C_INK}; font-family:${FONT};">Sign in, add your meals to the cart and enter the code at checkout.</p>
       ${ctaLink(menuHref, 'Order now')}
       <p style="margin:0 0 8px; font-size:16px; line-height:1.55; color:${C_INK}; font-family:${FONT};">See you at the table,</p>
       <p style="margin:0 0 24px; font-size:16px; line-height:1.55; color:${C_INK}; font-family:${FONT};">The Earth Table team</p>
-      <p style="margin:0 0 8px; font-size:13px; line-height:1.5; color:${C_MUTED}; font-family:${FONT};">Valid on orders placed January 1 to 31, 2027.</p>
-      <p style="margin:0; font-size:13px; line-height:1.5; color:${C_MUTED}; font-family:${FONT};">Minimum order of $50 before discount, taxes and delivery. Can be used multiple times. Applies to regular menu orders only, not subscriptions or custom meals. Cannot be combined with referral codes.</p>
+      <p style="margin:0; font-size:13px; line-height:1.5; color:${C_MUTED}; font-family:${FONT};">Valid on orders placed January 1 to 31, 2027. $50 minimum before discount, taxes and delivery. Can be used multiple times. Not valid on subscriptions or custom meals, or with referral codes.</p>
   `, { preheader, title: subject, unsubscribeHref: unsub });
 
   const text = `${greeting}
 
-Happy New Year! We're back from our holiday break, and if cooking is the last thing on your mind, we can take a few meals off your plate this month.
+Happy New Year!
 
-As a thank you for being part of Earth Table, here's 15% off regular menu orders of $50 or more, all January. Use it as many times as you like.
+As a thank you for being part of Earth Table, here's 15% off regular menu orders of $50 or more, all January.
 
 Your code: JANUARY15
 
@@ -2813,8 +2812,7 @@ Order now: ${menuHref}
 See you at the table,
 The Earth Table team
 
-Valid on orders placed January 1 to 31, 2027.
-Minimum order of $50 before discount, taxes and delivery. Can be used multiple times. Applies to regular menu orders only, not subscriptions or custom meals. Cannot be combined with referral codes.
+Valid on orders placed January 1 to 31, 2027. $50 minimum before discount, taxes and delivery. Can be used multiple times. Not valid on subscriptions or custom meals, or with referral codes.
 
 You're receiving this email because you're an Earth Table customer.
 Earth Table Co., 77 Woodstream Blvd, Vaughan, ON | earthtableco.ca | Unsubscribe${unsub ? `: ${unsub}` : ''}`;
