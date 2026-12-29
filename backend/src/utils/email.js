@@ -38,7 +38,7 @@ function logoAttachment() {
  * @param {Array} [params.attachments] - Resend attachments ({ filename, content })
  */
 
-async function sendEmail({ to, subject, html, text, replyTo, cc, bcc, from, attachments }) {
+async function sendEmail({ to, subject, html, text, replyTo, cc, bcc, from, attachments, headers }) {
   try {
     const logo = logoAttachment();
     const allAttachments = [
@@ -56,6 +56,7 @@ async function sendEmail({ to, subject, html, text, replyTo, cc, bcc, from, atta
       cc,
       bcc,
       ...(allAttachments.length ? { attachments: allAttachments } : {}),
+      ...(headers && typeof headers === 'object' ? { headers } : {}),
     });
     //console.log('Email sent:', response?.data?.id || response);
     return response;

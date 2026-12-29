@@ -1,0 +1,143 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const {
+  renderJanuaryPromoEmail,
+  formatMarketingFirstName,
+  renderSubscriptionHolidayBreakEmail,
+  renderSubscriptionManageEmail,
+  renderSubscriptionChargeEmail,
+  renderSubscriptionDeadlineEmail,
+  renderSubscriptionLockEmail,
+} = require('../src/utils/emailTemplates');
+const { promoNowMs } = require('../src/queries/promo_code');
+const {
+  LIVE_CAMPAIGN,
+  TEST_CAMPAIGN,
+  assertCampaignSendAllowed,
+} = require('../src/emails/sendMarketingEmail');
+const {
+  createUnsubscribeToken,
+  verifyUnsubscribeToken,
+  createMarketingUnsubscribeToken,
+  verifyMarketingUnsubscribeToken,
+} = require('../src/emails/unsubscribeToken');
+
+test('marketing greeting capitalizes saved first names', () => {
+  assert.equal(formatMarketingFirstName('emily'), 'Emily');
+  assert.equal(formatMarketingFirstName('alexandria'), 'Alexandria');
+  assert.equal(formatMarketingFirstName(''), '');
+});
+
+test('january promo email uses the approved copy and marketing footer', () => {
+  const msg = renderJanuaryPromoEmail({
+    firstName: 'emily',
+    unsubscribeHref: 'https://earthtableco.ca/unsubscribe/marketing?token=abc',
+  });
+  assert.equal(msg.subject, '15% off your January orders');
+  assert.match(msg.html, /Hi Emily,/);
+  assert.match(msg.html, /Happy New Year! We're back from our holiday break, and if cooking is the last thing on your mind, we can take a few meals off your plate this month\./);
+  assert.match(msg.text, /Happy New Year! We're back from our holiday break, and if cooking is the last thing on your mind, we can take a few meals off your plate this month\./);
+  assert.match(msg.html, /Sign in, add your meals to the cart and enter the code at checkout\./);
+  assert.match(msg.html, /<strong>15% off regular menu orders of \$50 or more, all January<\/strong>/);
+  assert.match(msg.html, /<strong>Your code: JANUARY15<\/strong>/);
+  assert.match(msg.html, /You're receiving this email because you're an Earth Table customer\./);
+  assert.match(msg.text, /You're receiving this email because you're an Earth Table customer\./);
+  assert.match(msg.html, /Earth Table Co\., 77 Woodstream Blvd, Vaughan, ON/);
+  assert.match(msg.html, /unsubscribe\/marketing\?token=abc/);
+  assert.match(msg.text, /Hi Emily,/);
+  assert.doesNotMatch(msg.html, /Hi emily,/);
+});
+
+test('january promo greeting falls back when first name is missing', () => {
+  const msg = renderJanuaryPromoEmail({ firstName: '  ' });
+  assert.match(msg.html, /Hi there,/);
+  assert.match(msg.text, /Hi there,/);
+});
+
+test('promo clock override is ignored in production', () => {
+  const previousNow = process.env.PROMO_NOW_ISO;
+  const previousNode = process.env.NODE_ENV;
+  const previousVercel = process.env.VERCEL_ENV;
+  process.env.PROMO_NOW_ISO = '2027-01-15T17:00:00.000Z';
+  process.env.NODE_ENV = 'production';
+  delete process.env.VERCEL_ENV;
+  try {
+    const now = promoNowMs();
+    assert.ok(Math.abs(now - Date.now()) < 5000);
+  } finally {
+    if (previousNow == null) delete process.env.PROMO_NOW_ISO;
+    else process.env.PROMO_NOW_ISO = previousNow;
+    if (previousNode == null) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousNode;
+    if (previousVercel == null) delete process.env.VERCEL_ENV;
+    else process.env.VERCEL_ENV = previousVercel;
+  }
+});
+
+test('holiday break announcement stays operational and has no a la carte invite', () => {
+  const msg = renderSubscriptionHolidayBreakEmail({ firstName: 'Alex' });
+  assert.match(msg.html, /holiday break/i);
+  assert.doesNotMatch(msg.html, /à la carte|a la carte|regular menu/i);
+  assert.doesNotMatch(msg.text, /à la carte|a la carte|regular menu/i);
+  assert.match(msg.html, /77 Woodstream Blvd, Vaughan, ON/);
+});
+
+test('pause nudge and unpaid Tuesday reminder keep the reminder unsubscribe link', () => {
+  const href = 'https://earthtableco.ca/unsubscribe?token=reminder';
+  const pause = renderSubscriptionManageEmail({
+    kind: 'pause_nudge',
+    firstName: 'Alex',
+    unsubscribeHref: href,
+  });
+  const unpaid = renderSubscriptionChargeEmail({
+    firstName: 'Alex',
+    mealCount: 10,
+    deliveryLabel: 'Sunday, January 10',
+    charged: false,
+    unsubscribeHref: href,
+  });
+  assert.match(pause.html, /unsubscribe\?token=reminder/);
+  assert.match(unpaid.html, /unsubscribe\?token=reminder/);
+  assert.doesNotMatch(pause.html, /unsubscribe\/marketing/);
+  assert.doesNotMatch(unpaid.html, /unsubscribe\/marketing/);
+});
+
+test('deadline notice and unpaid Wednesday lock stay transactional', () => {
+  const deadline = renderSubscriptionDeadlineEmail({ firstName: 'Alex' });
+  const lock = renderSubscriptionLockEmail({
+    firstName: 'Alex',
+    mealCount: 10,
+    deliveryLabel: 'Sunday, January 10',
+    chargedAddons: false,
+  });
+  assert.doesNotMatch(deadline.html, /unsubscribe\/marketing/);
+  assert.doesNotMatch(lock.html, /unsubscribe\/marketing/);
+  assert.doesNotMatch(deadline.html, /Unsubscribe from reminder emails/);
+  assert.doesNotMatch(lock.html, /Unsubscribe from reminder emails/);
+});
+
+test('live January send is blocked before January 4, 2027 Toronto', () => {
+  assert.throws(
+    () => assertCampaignSendAllowed(LIVE_CAMPAIGN, new Date('2027-01-03T20:00:00.000Z')),
+    /blocked until Monday, January 4, 2027/
+  );
+  assert.doesNotThrow(() => assertCampaignSendAllowed(LIVE_CAMPAIGN, new Date('2027-01-04T15:00:00.000Z')));
+  assert.doesNotThrow(() => assertCampaignSendAllowed(TEST_CAMPAIGN, new Date('2026-12-29T20:00:00.000Z')));
+});
+
+test('marketing unsubscribe tokens are distinct from reminder tokens', () => {
+  const previous = process.env.CRON_SECRET;
+  process.env.CRON_SECRET = 'test-secret';
+  try {
+    const userId = 'user-123';
+    const reminder = createUnsubscribeToken(userId);
+    const marketing = createMarketingUnsubscribeToken(userId);
+    assert.equal(verifyUnsubscribeToken(reminder), userId);
+    assert.equal(verifyMarketingUnsubscribeToken(marketing), userId);
+    assert.equal(verifyMarketingUnsubscribeToken(reminder), null);
+    assert.equal(verifyUnsubscribeToken(marketing), null);
+  } finally {
+    if (previous == null) delete process.env.CRON_SECRET;
+    else process.env.CRON_SECRET = previous;
+  }
+});

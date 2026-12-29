@@ -62,14 +62,46 @@ async function userHasRedeemedPromo(promoId, userId) {
   return !!data;
 }
 
+const CUSTOM_MEALS_CATEGORY_ID = 28;
+
+function isProductionRuntime() {
+  return process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production';
+}
+
+/** Local-only clock override. Ignored in production. */
+function promoNowMs() {
+  if (!isProductionRuntime() && process.env.PROMO_NOW_ISO) {
+    const overrideMs = new Date(process.env.PROMO_NOW_ISO).getTime();
+    if (Number.isFinite(overrideMs)) return overrideMs;
+  }
+  return Date.now();
+}
+
+async function cartHasCustomMeals(cartItems) {
+  const ids = [...new Set(
+    (Array.isArray(cartItems) ? cartItems : [])
+      .map((item) => item?.id ?? item?.product_id)
+      .filter((id) => id != null && String(id).trim() !== '')
+      .map((id) => String(id))
+  )];
+  if (!ids.length) return false;
+  const { data, error } = await supabase
+    .from('products')
+    .select('id, category_id')
+    .in('id', ids);
+  if (error) throw error;
+  return (data || []).some((row) => Number(row.category_id) === CUSTOM_MEALS_CATEGORY_ID);
+}
+
 /**
  * Look up a promo by code and run all business rules.
  *
  * @param {string} rawCode - what the customer typed
  * @param {string|null|undefined} userId - Supabase Auth user id from the session (if logged in)
+ * @param {{ checkoutKind?: string, subtotalCents?: number, cartItems?: array }} [context]
  * @returns {{ ok: true, promo: object } | { ok: false, message: string }}
  */
-async function getActivePromoByCode(rawCode, userId = null) {
+async function getActivePromoByCode(rawCode, userId = null, context = {}) {
   const code = normalize(rawCode);
   if (!code) {
     return { ok: false, message: 'Promo code is required.' };
@@ -84,9 +116,18 @@ async function getActivePromoByCode(rawCode, userId = null) {
     return { ok: false, message: 'This promo code is inactive.' };
   }
 
+  const nowMs = promoNowMs();
+
+  if (promo.starts_at != null) {
+    const startsMs = new Date(promo.starts_at).getTime();
+    if (Number.isFinite(startsMs) && startsMs > nowMs) {
+      return { ok: false, message: 'This promo code is not active yet.' };
+    }
+  }
+
   if (promo.expires_at != null) {
     const expiresMs = new Date(promo.expires_at).getTime();
-    if (Number.isFinite(expiresMs) && expiresMs < Date.now()) {
+    if (Number.isFinite(expiresMs) && expiresMs < nowMs) {
       return { ok: false, message: 'This promo code has expired.' };
     }
   }
@@ -104,6 +145,34 @@ async function getActivePromoByCode(rawCode, userId = null) {
     || promo.first_time_only;
   if (needsLoggedInUser && !userId) {
     return { ok: false, message: 'Sign up first to use this promo code.' };
+  }
+
+  const checkoutKind = String(context.checkoutKind || '').trim().toLowerCase();
+  if (promo.applies_to === 'alacarte' && checkoutKind === 'subscription') {
+    return { ok: false, message: 'This code is for regular menu orders only, not subscriptions.' };
+  }
+
+  if (promo.applies_to === 'alacarte' && checkoutKind !== 'subscription') {
+    const hasCustomMeals = Array.isArray(context.resolvedItems)
+      ? context.resolvedItems.some((item) => Number(item.category_id) === CUSTOM_MEALS_CATEGORY_ID)
+      : await cartHasCustomMeals(context.cartItems);
+    if (hasCustomMeals) {
+      return { ok: false, message: 'This code is for regular menu orders only, not custom meals.' };
+    }
+  }
+
+  if (promo.min_subtotal_cents != null) {
+    const minCents = Number(promo.min_subtotal_cents);
+    const subtotalCents = Number(context.subtotalCents);
+    if (Number.isFinite(minCents) && minCents > 0) {
+      if (!Number.isFinite(subtotalCents) || subtotalCents < minCents) {
+        const dollars = (minCents / 100).toFixed(minCents % 100 === 0 ? 0 : 2);
+        return {
+          ok: false,
+          message: `This code needs a $${dollars} minimum order before discount, taxes and delivery.`,
+        };
+      }
+    }
   }
 
   if (promo.first_time_only) {
@@ -262,6 +331,8 @@ module.exports = {
   recordPromoRedemption,
   isOncePerCustomer,
   globalMaxUses,
+  promoNowMs,
+  cartHasCustomMeals,
   listPromoCodes,
   createPromoCode,
   updatePromoCode,

@@ -232,6 +232,9 @@ function spacer(px = 24) {
 
 const QUESTIONS_FOOTER_HTML = `Questions? Email us at <a href="mailto:hello@earthtableco.ca" style="color:${C_AMBER}; text-decoration:underline;">hello@earthtableco.ca</a>.`;
 
+const MAILING_ADDRESS_HTML = '77 Woodstream Blvd, Vaughan, ON';
+const MAILING_ADDRESS_TEXT = 'Earth Table Co., 77 Woodstream Blvd, Vaughan, ON';
+
 function wrapEmail(inner, { preheader, replyOk: _replyOk, title, unsubscribeHref } = {}) {
   // Always point people to hello@ — do not ask them to reply to the message.
   const footerCopy = QUESTIONS_FOOTER_HTML;
@@ -280,7 +283,8 @@ function wrapEmail(inner, { preheader, replyOk: _replyOk, title, unsubscribeHref
           </tr>
           <tr>
             <td bgcolor="${C_CREAM}" style="padding:22px 28px 28px; background-color:${C_CREAM}; font-family:${FONT};">
-              <p style="margin:0 0 6px; font-size:13px; line-height:1.5; color:${C_INK}; font-family:${FONT};">Earth Table Co</p>
+              <p style="margin:0 0 6px; font-size:13px; line-height:1.5; color:${C_INK}; font-family:${FONT};">Earth Table Co.</p>
+              <p style="margin:0 0 6px; font-size:12px; line-height:1.5; color:${C_MUTED}; font-family:${FONT};">${MAILING_ADDRESS_HTML}</p>
               <p style="margin:0; font-size:12px; line-height:1.5; color:${C_MUTED}; font-family:${FONT};">${footerCopy}</p>
               ${unsubLine}
             </td>
@@ -633,6 +637,7 @@ ${hasBreakdown
 ${fulfillmentText(detailedOrder)}
 
 Earth Table Team
+${MAILING_ADDRESS_TEXT}
 Questions? Email us at hello@earthtableco.ca.`;
 
   return { subject, html, text };
@@ -856,6 +861,7 @@ Payout type: Cash (default). Switch to store credit anytime from your partner wa
 
 ${partnerProgramRulesText("partner", rates)}
 
+${MAILING_ADDRESS_TEXT}
 Questions? Email us at hello@earthtableco.ca.
 `;
 
@@ -926,7 +932,7 @@ function renderPartnerCodeUsedEmail({
   const code = String(partner.referral_code || order.referral_code || "").toUpperCase() || "—";
   const firstName = partnerUser.first_name || "there";
   const orderId = order.id ?? "N/A";
-  const { customerName, cardholderName } = customerNamesFromOrder(order);
+  const { customerName } = customerNamesFromOrder(order);
 
   const subject = `Your code ${code} was used — Earth Table`;
 
@@ -941,7 +947,6 @@ function renderPartnerCodeUsedEmail({
       ${card(kvTable(`
         ${rowHtml("Order ID", orderId)}
         ${rowHtml("Customer Name", customerName)}
-        ${cardholderName ? rowHtml("Cardholder", cardholderName) : ""}
         ${rowHtml("Items subtotal (before discount)", formatMoney(order.item_subtotal_cents), true)}
       `))}
   `, {
@@ -953,7 +958,7 @@ function renderPartnerCodeUsedEmail({
 Hi ${firstName}, someone just placed an order with your code ${code}.
 
 Order ID: ${orderId}
-Customer Name: ${customerName}${cardholderName ? `\nCardholder: ${cardholderName}` : ""}
+Customer Name: ${customerName}
 Items subtotal (before discount): ${formatMoney(order.item_subtotal_cents)}
 Your cashback: ${formatMoney(earn.amount_cents)}
 Recorded as: ${payoutLabel}
@@ -977,19 +982,19 @@ function payoutTypeLabel(type) {
   return type === 'credit' ? 'Store credit' : 'Cash';
 }
 
-function invoiceOrderLines(orders = []) {
+function invoiceOrderLines(orders = [], { includeCardholder = false } = {}) {
   return (orders || []).map((order) => {
     const date = formatOrderDateShort(order.order_date);
     const customer = order.customer_name || '—';
-    const card = order.cardholder_name ? ` (card: ${order.cardholder_name})` : '';
+    const card = includeCardholder && order.cardholder_name ? ` (card: ${order.cardholder_name})` : '';
     const cashback = formatMoney(order.amount_cents);
     const method = order.payout_type ? payoutTypeLabel(order.payout_type) : '—';
     return `${date} — ${customer}${card} — ${cashback} (${method})`;
   });
 }
 
-function invoiceOrdersHtml(orders = []) {
-  const lines = invoiceOrderLines(orders);
+function invoiceOrdersHtml(orders = [], options = {}) {
+  const lines = invoiceOrderLines(orders, options);
   if (!lines.length) {
     return `<p style="margin:0 0 16px; font-size:14px; line-height:1.5; color:${C_MUTED}; font-family:${FONT};">No referred orders this period.</p>`;
   }
@@ -1063,6 +1068,7 @@ ${lines.length ? lines.map((line) => `- ${line}`).join('\n') : '- None'}
 
 Store credit auto-applies on your next order. Cash is paid by Earth Table outside the site.
 
+${MAILING_ADDRESS_TEXT}
 Questions? Email us at hello@earthtableco.ca.
 `;
 
@@ -1086,7 +1092,7 @@ function renderAdminMonthlyInvoiceEmail({
   const credit = Number(invoice.credit_cents) || 0;
   const total = Number(invoice.total_cents) || cash + credit;
   const status = cash > 0 ? 'Unpaid (cash)' : 'Credited';
-  const lines = invoiceOrderLines(orders);
+  const lines = invoiceOrderLines(orders, { includeCardholder: true });
   const dueLabel = cash > 0 ? 'Amount to pay (cash only)' : 'Amount to pay';
   const creditNote = credit > 0
     ? 'Store credit is already in their wallet. You can download the PDF from the Partners tab.'
@@ -1111,7 +1117,7 @@ function renderAdminMonthlyInvoiceEmail({
       ${h2("Totals")}
       ${card(payoutBreakdownHtml({ cash, credit, total, audience: 'admin' }))}
       ${h2('Referred orders')}
-      ${invoiceOrdersHtml(orders)}
+      ${invoiceOrdersHtml(orders, { includeCardholder: true })}
   `, { preheader: `Pay ${formatMoney(cash)} cash · ${code} · ${periodLabel}` });
 
   const text = `Monthly partner invoice
@@ -1239,6 +1245,7 @@ Manage my subscription: ${manageHref}
 
 Your plan renews every week. Plan and delivery are charged every ${CHARGE_DAY_TIME}. Pause or cancel before ${PAUSE_CANCEL_BY} to skip that Sunday. Change meals and extras until ${MEAL_LOCK_BY}. ${UNCHANGED_MEALS}
 
+${MAILING_ADDRESS_TEXT}
 Questions? Email us at hello@earthtableco.ca.`;
 
   return { subject, html, text };
@@ -1720,6 +1727,7 @@ ${copy.intro}${planChangeText}${fulfillText}${boxText}${notesText}
 
 My Subscriptions: ${manageHref}
 
+${MAILING_ADDRESS_TEXT}
 Questions? Email us at hello@earthtableco.ca.${unsubscribeHref ? `
 
 Unsubscribe from reminder emails: ${unsubscribeHref}` : ''}`;
@@ -1754,7 +1762,7 @@ function renderSubscriptionHolidaySkipEmail({
     replyOk: true,
     title: subject,
   });
-  const text = `${heading}\n\n${bodyText}\n`;
+  const text = `${heading}\n\n${bodyText}\n\n${MAILING_ADDRESS_TEXT}\nQuestions? Email us at hello@earthtableco.ca.\n`;
   return { subject, html, text };
 }
 
@@ -1762,12 +1770,10 @@ function renderSubscriptionHolidaySkipEmail({
 function renderSubscriptionHolidayBreakEmail({ firstName } = {}) {
   const name = firstName || 'there';
   const manageHref = appUrl('/my-subscriptions');
-  const menuHref = appUrl('/products/category');
   const subject = 'Subscription boxes will take a holiday break';
   const preheader = "There won't be any boxes Dec 24–28 or Dec 31–Jan 3. Weekly boxes resume Sunday, January 10.";
   const lead = 'Our subscription boxes will take a short holiday break. There won\'t be any boxes Dec 24–28 or Dec 31–Jan 3.';
   const dec20 = 'If your next box is on Sunday, December 20, it will arrive as usual. Your weekly box starts again on Sunday, January 10.';
-  const alacarte = 'Need meals during the break? You can order à la carte for any pickup or delivery date that\'s open on the menu.';
   const wishes = 'Happy holidays!';
   const signoff = 'The Earth Table team';
 
@@ -1776,9 +1782,7 @@ function renderSubscriptionHolidayBreakEmail({ firstName } = {}) {
       ${h1(`Hi ${name},`)}
       ${intro(lead)}
       ${intro(dec20)}
-      ${intro(alacarte)}
       ${intro(wishes)}
-      ${ctaLink(menuHref, 'Order à la carte')}
       ${ctaLink(manageHref, 'My Subscriptions')}
       <p style="margin:0 0 24px; font-size:15px; line-height:1.55; color:${C_INK}; font-family:${FONT};">${signoff}</p>
   `, {
@@ -1793,14 +1797,12 @@ ${lead}
 
 ${dec20}
 
-${alacarte}
-
 ${wishes}
 ${signoff}
 
-Order à la carte: ${menuHref}
 My Subscriptions: ${manageHref}
 
+${MAILING_ADDRESS_TEXT}
 Questions? Email us at hello@earthtableco.ca.`;
 
   return { subject, html, text };
@@ -2035,6 +2037,7 @@ ${itemLinesText(addons) || 'None yet.'}
 
 My Subscriptions: ${manageHref}
 
+${MAILING_ADDRESS_TEXT}
 Questions? Email us at hello@earthtableco.ca.${unsubscribeHref ? `
 
 Unsubscribe from reminder emails: ${unsubscribeHref}` : ''}`;
@@ -2117,6 +2120,7 @@ ${itemLinesText(addonItems) || 'None this week.'}
 
 My Subscriptions: ${appUrl('/my-subscriptions')}
 
+${MAILING_ADDRESS_TEXT}
 Questions? Email us at hello@earthtableco.ca.`;
 
   return { subject, html, text };
@@ -2488,7 +2492,7 @@ function renderPlanDiscontinuedEmail({
     replyOk: true,
     title: subject,
   });
-  const text = `Plan discontinued, ${name}\n\n${introText}\n\n${after}\n\nSubscribe & Save: ${appUrl('/subscribe-and-save')}\n`;
+  const text = `Plan discontinued, ${name}\n\n${introText}\n\n${after}\n\nSubscribe & Save: ${appUrl('/subscribe-and-save')}\n\n${MAILING_ADDRESS_TEXT}\n`;
   return { subject, html, text };
 }
 
@@ -2566,6 +2570,7 @@ Manage my subscription: ${manageHref}
 
 ${signoff}
 
+${MAILING_ADDRESS_TEXT}
 Questions? Email us at hello@earthtableco.ca.`;
 
   return { subject, html, text };
@@ -2592,7 +2597,7 @@ function renderSubscriptionPriceEmail({
     replyOk: true,
     title: subject,
   });
-  const text = `Price update, ${name}\n\n${introText}\n\nMy Subscriptions: ${appUrl('/my-subscriptions')}\n`;
+  const text = `Price update, ${name}\n\n${introText}\n\nMy Subscriptions: ${appUrl('/my-subscriptions')}\n\n${MAILING_ADDRESS_TEXT}\nQuestions? Email us at hello@earthtableco.ca.\n`;
   return { subject, html, text };
 }
 
@@ -2655,6 +2660,7 @@ ${itemLinesText(meals) || '—'}
 
 My Subscriptions: ${appUrl('/my-subscriptions')}
 
+${MAILING_ADDRESS_TEXT}
 Questions? Email us at hello@earthtableco.ca.`;
 
   return { subject, html, text };
@@ -2717,6 +2723,105 @@ ${itemLinesText(meals) || '—'}`;
   return { subject, html, text };
 }
 
+function formatMarketingFirstName(firstName) {
+  const raw = String(firstName || '').trim();
+  if (!raw) return '';
+  return raw
+    .split(/\s+/)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+    .join(' ');
+}
+
+function wrapMarketingEmail(inner, { preheader, title, unsubscribeHref } = {}) {
+  const unsub = String(unsubscribeHref || '').trim();
+  const unsubHtml = unsub
+    ? `<a href="${unsub.replace(/"/g, '&quot;')}" style="color:${C_AMBER}; text-decoration:underline;">Unsubscribe</a>`
+    : 'Unsubscribe';
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${title || 'Earth Table'}</title>
+</head>
+<body style="margin:0; padding:0; background-color:${C_PAGE};">
+  ${preheader
+    ? `<div style="display:none; max-height:0; overflow:hidden; mso-hide:all; font-size:1px; line-height:1px; color:${C_PAGE};">${preheader}</div>`
+    : ''}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:${C_PAGE};">
+    <tr>
+      <td align="center" style="padding:24px 12px;">
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%; max-width:600px;">
+          <tr>
+            <td align="center" bgcolor="${C_WHITE}" style="padding:32px 24px 24px; background-color:${C_WHITE};">
+              <img src="${getEmailLogoUrl()}" width="140" alt="Earth Table Co" style="display:block; margin:0 auto; width:140px; max-width:140px; height:auto; border:0;">
+            </td>
+          </tr>
+          <tr>
+            <td bgcolor="${C_WHITE}" style="padding:32px 28px 8px; background-color:${C_WHITE}; font-family:${FONT}; color:${C_INK};">
+              ${inner}
+            </td>
+          </tr>
+          <tr>
+            <td bgcolor="${C_CREAM}" style="padding:22px 28px 28px; background-color:${C_CREAM}; font-family:${FONT};">
+              <p style="margin:0 0 8px; font-size:12px; line-height:1.5; color:${C_MUTED};">You're receiving this email because you're an Earth Table customer.</p>
+              <p style="margin:0; font-size:12px; line-height:1.5; color:${C_MUTED};">Earth Table Co., 77 Woodstream Blvd, Vaughan, ON | <a href="https://earthtableco.ca" style="color:${C_AMBER}; text-decoration:underline;">earthtableco.ca</a> | ${unsubHtml}</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+function renderJanuaryPromoEmail({ firstName, unsubscribeHref } = {}) {
+  const formatted = formatMarketingFirstName(firstName);
+  const greeting = formatted ? `Hi ${formatted},` : 'Hi there,';
+  const menuHref = 'https://earthtableco.ca/products/category';
+  const subject = '15% off your January orders';
+  const preheader = 'Use code JANUARY15 on orders of $50 or more, until January 31.';
+  const unsub = String(unsubscribeHref || '').trim();
+
+  const html = wrapMarketingEmail(`
+      <p style="margin:0 0 16px; font-size:16px; line-height:1.55; color:${C_INK}; font-family:${FONT};">${greeting}</p>
+      <p style="margin:0 0 16px; font-size:16px; line-height:1.55; color:${C_INK}; font-family:${FONT};">Happy New Year! We're back from our holiday break, and if cooking is the last thing on your mind, we can take a few meals off your plate this month.</p>
+      <p style="margin:0 0 16px; font-size:16px; line-height:1.55; color:${C_INK}; font-family:${FONT};">As a thank you for being part of Earth Table, here's <strong>15% off regular menu orders of $50 or more, all January</strong>. Use it as many times as you like.</p>
+      <p style="margin:0 0 16px; font-size:16px; line-height:1.55; color:${C_INK}; font-family:${FONT};"><strong>Your code: JANUARY15</strong></p>
+      <p style="margin:0 0 16px; font-size:16px; line-height:1.55; color:${C_INK}; font-family:${FONT};">Sign in, add your meals to the cart and enter the code at checkout.</p>
+      ${ctaLink(menuHref, 'Order now')}
+      <p style="margin:0 0 8px; font-size:16px; line-height:1.55; color:${C_INK}; font-family:${FONT};">See you at the table,</p>
+      <p style="margin:0 0 24px; font-size:16px; line-height:1.55; color:${C_INK}; font-family:${FONT};">The Earth Table team</p>
+      <p style="margin:0 0 8px; font-size:13px; line-height:1.5; color:${C_MUTED}; font-family:${FONT};">Valid on orders placed January 1 to 31, 2027.</p>
+      <p style="margin:0; font-size:13px; line-height:1.5; color:${C_MUTED}; font-family:${FONT};">Minimum order of $50 before discount, taxes and delivery. Can be used multiple times. Applies to regular menu orders only, not subscriptions or custom meals. Cannot be combined with referral codes.</p>
+  `, { preheader, title: subject, unsubscribeHref: unsub });
+
+  const text = `${greeting}
+
+Happy New Year! We're back from our holiday break, and if cooking is the last thing on your mind, we can take a few meals off your plate this month.
+
+As a thank you for being part of Earth Table, here's 15% off regular menu orders of $50 or more, all January. Use it as many times as you like.
+
+Your code: JANUARY15
+
+Sign in, add your meals to the cart and enter the code at checkout.
+
+Order now: ${menuHref}
+
+See you at the table,
+The Earth Table team
+
+Valid on orders placed January 1 to 31, 2027.
+Minimum order of $50 before discount, taxes and delivery. Can be used multiple times. Applies to regular menu orders only, not subscriptions or custom meals. Cannot be combined with referral codes.
+
+You're receiving this email because you're an Earth Table customer.
+Earth Table Co., 77 Woodstream Blvd, Vaughan, ON | earthtableco.ca | Unsubscribe${unsub ? `: ${unsub}` : ''}`;
+
+  return { subject, html, text, preheader };
+}
+
 module.exports = {
   renderCustomerOrderEmail,
   formatMoney,
@@ -2748,4 +2853,7 @@ module.exports = {
   renderPlanDiscontinuedEmail,
   renderOwnerPlanDiscontinuedEmail,
   getEmailLogoUrl,
+  wrapMarketingEmail,
+  renderJanuaryPromoEmail,
+  formatMarketingFirstName,
 };

@@ -25,7 +25,7 @@ Related: [Partners](./partners.md) (collision + validate order), [À la carte](.
 
 ## Product model (one sentence)
 
-Admin-defined **promo codes** give a **percent off item subtotal** (delivery excluded); optional expiry, total max uses, once per customer, and first-time-only; usage increments **only after successful payment**; on weekly plans the discount is **first week only**. A max of **1** is treated as **once per customer**, not one paid use store-wide.
+Admin-defined **promo codes** give a **percent off item subtotal** (delivery excluded); optional start, expiry, minimum item subtotal, `applies_to`, total max uses, once per customer, and first-time-only; usage increments **only after successful payment**; on weekly plans the discount is **first week only**. A max of **1** is treated as **once per customer**, not one paid use store-wide. Empty start / min / `applies_to=all` leave older codes on the previous rules.
 
 ---
 
@@ -38,7 +38,10 @@ Admin-defined **promo codes** give a **percent off item subtotal** (delivery exc
 | `code` | Matched `ilike` (trim; case-insensitive) |
 | `discount_percentage` | 0–100 |
 | `active` | Soft disable |
+| `starts_at` | Optional; reject if still in the future. Local-only `PROMO_NOW_ISO` can move the clock; ignored in production |
 | `expires_at` | Optional; reject if past |
+| `min_subtotal_cents` | Optional; item subtotal before discount, tax, and delivery |
+| `applies_to` | `all` (default) or `alacarte`. `alacarte` rejects subscriptions and custom-meal carts (category 28) |
 | `max_uses` / `used_count` | Store-wide cap when `max_uses` is 2 or more; `1` is once per customer. `used_count` bumps after pay |
 | `once_per_customer` | Needs login; one paid redemption per `users.auth_user_id` in `promo_redemptions` |
 | `first_time_only` | Needs login; blocks if user has non-cancelled order |
@@ -77,7 +80,7 @@ Same validate on `SubscribeCart.jsx`. Signup: plan discounted in Checkout; `firs
 
 | Method | Path | Notes |
 |---|---|---|
-| POST | `/api/promo/validate` | Body `{ code, subtotalCents }`; optional Bearer binds identity (do not send forged `userId`) |
+| POST | `/api/promo/validate` | Body `{ code, subtotalCents, checkoutKind, cartItems }`; optional Bearer binds identity (do not send forged `userId`) |
 | POST | `/api/create-checkout-session` | Same identity bind; enforces promo rules; sets `promo_id` |
 | — | Supabase from Admin | CRUD on `promo_codes` (no dedicated promo admin REST) |
 | POST | `/api/subscriptions/checkout` | `promoCode` via `subscriptionCheckout.js` |

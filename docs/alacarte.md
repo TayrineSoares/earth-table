@@ -223,7 +223,7 @@ Client quote (`POST /api/delivery/quote`) is UX only; checkout **recomputes** an
 - **24h notice** same pattern; if earliest day is past 6 PM relative to cutoff, “No slots left for this date.”
 - Requires valid Canadian postal + `special_note` length ≥ 8 (full address) at checkout.
 - Stored: `orders.delivery = true`, `orders.delivery_date`; postal/km/fee in `buyer_stripe_payment_info.delivery_meta`.
-- Privacy copy says delivery is **Sunday**; the date picker does **not** enforce Sunday-only — any calendar day ≥ 24h is selectable (ops quirk / copy mismatch).
+- Regular delivery is **Sundays only**. The calendar greys out weekdays, holidays, and dates under 24h notice. The server rejects a non-Sunday `delivery_date`. Pickup and subscriptions are unchanged.
 
 ### Blocked holidays
 Same set everywhere for one-offs:
@@ -376,7 +376,7 @@ Also dual-mounted without `/api` for several routers (`/orders`, `/promo`, …).
 1. **DB `carts` + `cartRoutes` / `queries/cart.js` are dead for checkout.** Live cart is localStorage only. Stub `GET /cart` still exists and confuses grepping.
 2. **`checkout_drafts` are not orders.** Abandoned Stripe sessions can leave drafts; only successful webhook deletes them.
 3. **Webhook holiday skip after payment** returns 200 without an order — customer charged, kitchen has nothing; needs manual Stripe refund + ops.
-4. **Privacy says delivery is Sunday; UI allows any day** (≥ 24h). Align copy or constrain the picker if product intent is Sunday-only.
+4. **Existing paid weekday delivery orders are left as-is.** New regular checkout only accepts Sundays.
 5. **`order_products` insert can soft-fail** (logged); order still created with `cart_meta`. Admin/history use fallbacks; recovery script stages rebuilds from Stripe (`order_products_recovery_staging` — never auto-writes live rows).
 6. **Store credit leaves Stripe min $0.50** even if wallet covers more.
 7. **Referral vs promo collision** prevented in SQL (`private.prevent_discount_code_collision`); validate tries referral first.

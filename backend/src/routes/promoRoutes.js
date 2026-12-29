@@ -18,7 +18,7 @@ const {
 // Cart calls this to preview the discount. Guests OK; logged-in identity from Bearer.
 router.post('/validate', optionalAuth, async (req, res) => {
   try {
-    const { code, subtotalCents } = req.body || {};
+    const { code, subtotalCents, checkoutKind, cartItems } = req.body || {};
     const bound = bindRequestUserId(req);
     if (bound.error) {
       return res.status(bound.status).json({ valid: false, message: bound.error });
@@ -52,7 +52,11 @@ router.post('/validate', optionalAuth, async (req, res) => {
       });
     }
 
-    const result = await getActivePromoByCode(cleaned, userId || null);
+    const result = await getActivePromoByCode(cleaned, userId || null, {
+      checkoutKind: checkoutKind || 'alacarte',
+      subtotalCents,
+      cartItems,
+    });
     if (!result.ok) {
       return res.json({ valid: false, message: result.message });
     }

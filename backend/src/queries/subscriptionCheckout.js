@@ -450,7 +450,10 @@ async function createSubscriptionCheckout(body = {}) {
         partnerId: referralResult.partner.id,
       };
     } else {
-      const promoResult = await getActivePromoByCode(promoCode, userId);
+      const promoResult = await getActivePromoByCode(promoCode, userId, {
+        checkoutKind: 'subscription',
+        subtotalCents: discountableCents,
+      });
       if (!promoResult.ok) {
         throw new SubscriptionError(400, promoResult.message);
       }

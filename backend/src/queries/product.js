@@ -204,7 +204,7 @@ async function resolveCartItemsForCheckout(cartItems) {
   const ids = [...qtyById.keys()];
   const { data: products, error } = await supabase
     .from('products')
-    .select('id, slug, price_cents, image_url, is_available')
+    .select('id, slug, price_cents, image_url, is_available, category_id')
     .in('id', ids);
 
   if (error) throw new Error(`Error loading products for checkout: ${error.message}`);
@@ -237,6 +237,7 @@ async function resolveCartItemsForCheckout(cartItems) {
       image_url: product.image_url || null,
       price_cents: price,
       quantity: qtyById.get(id),
+      category_id: product.category_id,
     });
   }
 

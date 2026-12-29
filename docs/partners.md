@@ -150,6 +150,8 @@ Admin → **Partners** tab: create (user search, code, discount %, cashback %), 
 
 PDF is on-demand via authenticated API (emails tell partners to download; cron does not attach PDF). UI uses `downloadInvoicePdf` (Bearer → blob), not a bare `<a href>`. Filename: `earth-table-partner-{CODE}-{YYYY-MM}.pdf`.
 
+Partners see the referred customer's name, order date, order number, item subtotal, and cashback. The cardholder name stays on the admin Partners list and admin emails only. Profile (`GET /partners/by-user/:id/detail`) strips `cardholder_name`.
+
 ---
 
 ## Cheat sheet

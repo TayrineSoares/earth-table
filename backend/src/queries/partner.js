@@ -159,6 +159,20 @@ function customerDisplayFromOrder(order, user) {
   };
 }
 
+function stripCardholderFromPartner(partner) {
+  if (!partner || !Array.isArray(partner.months)) return partner;
+  return {
+    ...partner,
+    months: partner.months.map((month) => ({
+      ...month,
+      orders: (month.orders || []).map((order) => {
+        const { cardholder_name, ...rest } = order;
+        return rest;
+      }),
+    })),
+  };
+}
+
 async function loadOrdersByIds(orderIds) {
   const ids = [...new Set((orderIds || []).filter(Boolean))];
   if (!ids.length) return {};
@@ -477,7 +491,7 @@ async function getPartnerAdminDetail(id) {
 async function getPartnerDetailByUserId(userId) {
   const partner = await getPartnerByUserId(userId);
   if (!partner) return null;
-  return getPartnerAdminDetail(partner.id);
+  return stripCardholderFromPartner(await getPartnerAdminDetail(partner.id));
 }
 
 async function getInvoicePdfPayload(invoiceId) {
@@ -1139,6 +1153,7 @@ module.exports = {
   getPartnerWalletByUserId,
   getPartnerAdminDetail,
   getPartnerDetailByUserId,
+  stripCardholderFromPartner,
   getInvoicePdfPayload,
   createPartner,
   updatePartner,

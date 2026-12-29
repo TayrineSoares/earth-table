@@ -56,32 +56,11 @@ const app = express();
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
 
 
-// BLOCKED HOLIDAYS FOR DELIVERY AND PICKUP 
-const BLOCKED_MMDD = new Set([
-  "12-24",
-  "12-25",
-  "12-26",
-  "12-27",
-  "12-28",
-  "12-31",
-  "01-01",
-  "01-02",
-  "01-03",
-]);
-
-const isBlockedHoliday = (yyyyMmDd) => {
-  if (!yyyyMmDd) return false;
-
-  const parts = String(yyyyMmDd).split("-");
-  if (parts.length !== 3) return false;
-
-  const mm = parts[1];
-  const dd = parts[2];
-  return BLOCKED_MMDD.has(`${mm}-${dd}`);
-};
-
-const holidayError = (type) =>
-  `${type} is unavailable on holidays (Dec 24–28 and Dec 31–Jan 3).`;
+const {
+  isBlockedHoliday,
+  isSundayYmd,
+  holidayError,
+} = require('./src/helpers/fulfillmentDates');
 
 
 
@@ -176,20 +155,24 @@ const stripeWebhookHandler = async (request, response) => {
       return response.status(200).send("ok");
     }
 
-    if (delivery && deliveryDate && isBlockedHoliday(deliveryDate)) {
-      console.error("[webhook] paid session blocked for holiday delivery:", session.id, deliveryDate);
+    if (delivery && deliveryDate && (isBlockedHoliday(deliveryDate) || !isSundayYmd(deliveryDate))) {
+      const reason = isBlockedHoliday(deliveryDate) ? "holiday" : "non-Sunday";
+      console.error(`[webhook] paid session blocked for ${reason} delivery:`, session.id, deliveryDate);
       try {
         const ownerTo = ownerNotificationEmails();
         if (ownerTo.length) {
+          const blockedReason = isBlockedHoliday(deliveryDate)
+            ? "a blocked holiday"
+            : "not a Sunday";
           await sendEmail({
             to: ownerTo,
-            subject: `Paid order blocked (holiday delivery) — ${session.id}`,
-            text: `Stripe session ${session.id} paid but delivery ${deliveryDate} is a blocked holiday. Manual review needed.`,
-            html: `<p>Stripe session <code>${session.id}</code> paid but delivery <strong>${deliveryDate}</strong> is a blocked holiday. Manual review needed.</p>`,
+            subject: `Paid order blocked (${reason} delivery) — ${session.id}`,
+            text: `Stripe session ${session.id} paid but delivery ${deliveryDate} is ${blockedReason}. Manual review needed.`,
+            html: `<p>Stripe session <code>${session.id}</code> paid but delivery <strong>${deliveryDate}</strong> is ${blockedReason}. Manual review needed.</p>`,
           });
         }
       } catch (e) {
-        console.warn('[webhook] holiday owner alert failed:', e.message);
+        console.warn('[webhook] delivery date owner alert failed:', e.message);
       }
       return response.status(200).send("ok");
     }
@@ -462,6 +445,7 @@ app.use(cors({
 
 app.use(morgan('dev'));
 app.use(express.json());
+app.use(express.urlencoded({ extended: false }));
 
 // Test and root routes
 app.get('/', (req, res) => {
@@ -532,6 +516,10 @@ const createCheckoutSession = async (req, res) => {
       return res.status(400).json({ error: holidayError("Delivery") });
     }
 
+    if (delivery && delivery_date && !isSundayYmd(delivery_date)) {
+      return res.status(400).json({ error: "Delivery is available on Sundays." });
+    }
+
     
     // Prices / slug / image from DB — never trust client price_cents.
     let resolvedCart;
@@ -565,7 +553,11 @@ const createCheckoutSession = async (req, res) => {
           pct,
         };
       } else {
-        const promoResult = await getActivePromoByCode(normalize(promoCode), userId || null);
+        const promoResult = await getActivePromoByCode(normalize(promoCode), userId || null, {
+          checkoutKind: 'alacarte',
+          subtotalCents: itemSubtotalCents,
+          resolvedItems: resolvedCart,
+        });
         if (!promoResult.ok) {
           return res.status(400).json({ error: promoResult.message });
         }
