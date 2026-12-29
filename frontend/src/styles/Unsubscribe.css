@@ -1,3 +1,15 @@
+.unsubscribe-page .unsubscribe-header {
+  height: 160px;
+}
+
+.unsubscribe-column {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 64px 0 48px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
 .unsubscribe-title {
   font-family: var(--heading-font);
   font-weight: 400;
@@ -13,27 +25,48 @@
   font-size: 20px;
   line-height: 1.3;
   color: #000;
-  max-width: 640px;
+  max-width: 100%;
   margin: 0 0 1rem;
+  overflow-wrap: break-word;
 }
 
-button.unsubscribe-home {
+.unsubscribe-note {
+  font-family: var(--body-font);
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 1.4;
+  color: #525448;
+  margin: 0 0 0.75rem;
+  overflow-wrap: break-word;
+}
+
+.unsubscribe-error {
+  font-family: var(--body-font);
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 1.4;
+  color: #c0392b;
+  margin: 0.5rem 0 0;
+}
+
+button.unsubscribe-primary {
   appearance: none;
   -webkit-appearance: none;
 }
 
-.unsubscribe-home {
+.unsubscribe-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
+  width: 311px;
+  max-width: 100%;
   min-height: 58px;
-  min-width: 44px;
-  margin: 1.5rem 0 3rem;
+  margin: 1.5rem 0 0;
   padding: 0 32px;
-  border: 1px solid #EDA413;
+  border: none;
   border-radius: 15px;
-  background-color: #FFFBF3;
+  background: var(--tangerine, #EDA413);
   color: #000;
   -webkit-text-fill-color: #000;
   font-family: var(--body-font);
@@ -41,23 +74,43 @@ button.unsubscribe-home {
   font-size: 15px;
   letter-spacing: 0.6px;
   font-variant: small-caps;
-  text-decoration: none;
   cursor: pointer;
 }
 
-.unsubscribe-home:visited,
-.unsubscribe-home:hover,
-.unsubscribe-home:focus,
-.unsubscribe-home:active,
-button.unsubscribe-home:disabled {
-  color: #000;
-  -webkit-text-fill-color: #000;
+.unsubscribe-primary:active {
+  transform: scale(0.98);
 }
 
-button.unsubscribe-home,
-button.unsubscribe-home * {
+.unsubscribe-primary:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.unsubscribe-primary,
+.unsubscribe-primary * {
   color: #000 !important;
   -webkit-text-fill-color: #000 !important;
+}
+
+.unsubscribe-home-wrap {
+  margin: 1.25rem 0 3rem;
+}
+
+.unsubscribe-home-link {
+  font-family: var(--body-font);
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 1.4;
+  color: #BE7200;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.unsubscribe-home-link:visited,
+.unsubscribe-home-link:hover,
+.unsubscribe-home-link:focus,
+.unsubscribe-home-link:active {
+  color: #BE7200;
 }
 
 @media (max-width: 1366px) {
@@ -71,29 +124,45 @@ button.unsubscribe-home * {
 }
 
 @media (max-width: 1024px) {
+  .unsubscribe-page .unsubscribe-header {
+    height: 140px;
+  }
+
   .unsubscribe-title {
     font-size: 44px;
   }
 
-  .unsubscribe-home {
+  .unsubscribe-primary {
     width: 100%;
     max-width: 100%;
   }
 }
 
 @media (max-width: 768px) {
+  .unsubscribe-page .unsubscribe-header {
+    height: 120px;
+  }
+
+  .unsubscribe-column {
+    padding-top: 40px;
+    width: 100%;
+    max-width: 100%;
+  }
+
   .unsubscribe-title {
     font-size: 36px;
   }
 
-  .unsubscribe-body {
+  .unsubscribe-body,
+  .unsubscribe-note,
+  .unsubscribe-error {
     font-size: 16px;
     width: 100%;
     max-width: 100%;
     box-sizing: border-box;
   }
 
-  .unsubscribe-home {
+  .unsubscribe-primary {
     width: 100%;
     max-width: 100%;
     box-sizing: border-box;
@@ -102,11 +171,19 @@ button.unsubscribe-home * {
 }
 
 @media (max-width: 480px) {
+  .unsubscribe-page .unsubscribe-header {
+    height: 100px;
+  }
+
+  .unsubscribe-column {
+    padding-top: 40px;
+  }
+
   .unsubscribe-title {
     font-size: 28px;
   }
 
   .unsubscribe-body {
-    font-size: 14px;
+    font-size: 16px;
   }
 }

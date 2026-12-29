@@ -85,6 +85,31 @@ router.get('/unsubscribe/marketing', (req, res) => {
   return res.redirect(302, dest);
 });
 
+router.get('/unsubscribe/marketing/status', async (req, res) => {
+  const token = String(req.query?.token || '').trim();
+  const userId = verifyMarketingUnsubscribeToken(token);
+  if (!userId) {
+    return res.status(400).json({ error: 'This unsubscribe link is invalid.' });
+  }
+  try {
+    const user = await emailRouteDeps.getUserByAuthId(userId);
+    if (!user) {
+      return res.json({ ok: true });
+    }
+    const prefs = user.email_prefs && typeof user.email_prefs === 'object' && !Array.isArray(user.email_prefs)
+      ? user.email_prefs
+      : {};
+    return res.json({
+      ok: true,
+      email: user.email || '',
+      marketingOptedOut: prefs.marketing === false,
+    });
+  } catch (err) {
+    console.error('[email/unsubscribe/marketing/status]', err.message);
+    return res.status(500).json({ error: 'Could not load unsubscribe details.' });
+  }
+});
+
 router.post('/unsubscribe/marketing', async (req, res) => {
   const token = readUnsubscribeToken(req);
   const userId = verifyMarketingUnsubscribeToken(token);

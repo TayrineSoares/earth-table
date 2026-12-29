@@ -2,6 +2,7 @@ const { describe, it, before, after, beforeEach, afterEach } = require('node:tes
 const assert = require('node:assert/strict');
 const request = require('supertest');
 const {
+  createUnsubscribeToken,
   createMarketingUnsubscribeToken,
   marketingUnsubscribeApiUrl,
 } = require('../src/emails/unsubscribeToken');
@@ -102,5 +103,71 @@ describe('marketing List-Unsubscribe', () => {
     assert.equal(res.status, 200);
     assert.equal(updates.length, 1);
     assert.equal(updates[0].patch.email_prefs.marketing, false);
+  });
+
+  it('returns email and marketing status without opting out', async () => {
+    const userId = '11111111-1111-1111-1111-111111111111';
+    const token = createMarketingUnsubscribeToken(userId);
+    const res = await request(app)
+      .get(`/api/email/unsubscribe/marketing/status?token=${encodeURIComponent(token)}`);
+    assert.equal(res.status, 200);
+    assert.equal(res.body.ok, true);
+    assert.equal(res.body.email, 'customer@example.com');
+    assert.equal(res.body.marketingOptedOut, false);
+    assert.equal(updates.length, 0);
+  });
+
+  it('reports already unsubscribed on the read-only status lookup', async () => {
+    emailRoutes.__setEmailRouteDepsForTests({
+      getUserByAuthId: async (userId) => ({
+        auth_user_id: userId,
+        email: 'customer@example.com',
+        email_prefs: { marketing: false, wednesday_reminder: true },
+      }),
+      updateUserByAuthId: async (userId, patch) => {
+        updates.push({ userId, patch });
+        return { auth_user_id: userId, ...patch };
+      },
+    });
+    const token = createMarketingUnsubscribeToken('11111111-1111-1111-1111-111111111111');
+    const res = await request(app)
+      .get(`/api/email/unsubscribe/marketing/status?token=${encodeURIComponent(token)}`);
+    assert.equal(res.status, 200);
+    assert.equal(res.body.email, 'customer@example.com');
+    assert.equal(res.body.marketingOptedOut, true);
+    assert.equal(updates.length, 0);
+  });
+
+  it('returns no account details for an invalid marketing token', async () => {
+    const reminder = createUnsubscribeToken('11111111-1111-1111-1111-111111111111');
+    const res = await request(app)
+      .get(`/api/email/unsubscribe/marketing/status?token=${encodeURIComponent(reminder)}`);
+    assert.equal(res.status, 400);
+    assert.equal(res.body.email, undefined);
+    assert.equal(res.body.marketingOptedOut, undefined);
+    assert.equal(updates.length, 0);
+
+    const missing = await request(app).get('/api/email/unsubscribe/marketing/status');
+    assert.equal(missing.status, 400);
+    assert.equal(missing.body.email, undefined);
+    assert.equal(updates.length, 0);
+  });
+
+  it('does not opt out when the status lookup cannot load the account', async () => {
+    emailRoutes.__setEmailRouteDepsForTests({
+      getUserByAuthId: async () => {
+        throw new Error('lookup failed');
+      },
+      updateUserByAuthId: async (userId, patch) => {
+        updates.push({ userId, patch });
+        return { auth_user_id: userId, ...patch };
+      },
+    });
+    const token = createMarketingUnsubscribeToken('11111111-1111-1111-1111-111111111111');
+    const res = await request(app)
+      .get(`/api/email/unsubscribe/marketing/status?token=${encodeURIComponent(token)}`);
+    assert.equal(res.status, 500);
+    assert.equal(res.body.email, undefined);
+    assert.equal(updates.length, 0);
   });
 });

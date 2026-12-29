@@ -83,26 +83,30 @@ const Unsubscribe = () => {
 
   return (
     <div className="unsubscribe-page">
-      <div className="contact-header-image-container">
+      <div className="contact-header-image-container unsubscribe-header">
         <img className="contact-header-image" src={loginImage} alt="" />
       </div>
       <div className="page-wrapper">
-        <h1 className="unsubscribe-title">Email reminders</h1>
-        {status === 'ok' ? (
-          <>
+        <div className="unsubscribe-column">
+          <h1 className="unsubscribe-title">Email reminders</h1>
+          {status === 'ok' ? (
+            <>
+              <p className="unsubscribe-body">
+                You've unsubscribed from pause and meal reminder emails.
+              </p>
+              <p className="unsubscribe-body">
+                You'll still get receipts and notices when something on your plan changes.
+              </p>
+            </>
+          ) : (
             <p className="unsubscribe-body">
-              You've unsubscribed from pause and meal reminder emails.
+              We could not update your email reminders.
             </p>
-            <p className="unsubscribe-body">
-              You'll still get receipts and notices when something on your plan changes.
-            </p>
-          </>
-        ) : (
-          <p className="unsubscribe-body">
-            We could not update your email reminders.
+          )}
+          <p className="unsubscribe-home-wrap">
+            <Link className="unsubscribe-home-link" to="/">Back to home</Link>
           </p>
-        )}
-        <Link className="unsubscribe-home" to="/">Back to home</Link>
+        </div>
       </div>
       <FeedbackDialog dialog={dialog} onClose={() => setDialog(null)} />
     </div>

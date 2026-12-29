@@ -43,7 +43,7 @@ Support email: **hello@earthtableco.ca**.
 - URL: `/unsubscribe?token=…` (`unsubscribeUrl` / `createUnsubscribeToken`).
 - Token: base64url(`userId`) + HMAC-SHA256 with **`CRON_SECRET`**.
 - Reminder URL: `/unsubscribe?token=…`. `POST /api/email/unsubscribe` sets `email_prefs.wednesday_reminder` + `pause_reminder` to `false`. The reminder page still POSTs on open.
-- Marketing URL: `/unsubscribe/marketing?token=…`. Opening the page does **not** opt out. The page POSTs `/api/email/unsubscribe/marketing` after the person confirms. That sets `email_prefs.marketing` to `false` and leaves reminder prefs unchanged.
+- Marketing URL: `/unsubscribe/marketing?token=…`. Opening the page does **not** opt out. The page GETs `/api/email/unsubscribe/marketing/status` to show the email and current marketing status, then POSTs `/api/email/unsubscribe/marketing` after the person confirms. That sets `email_prefs.marketing` to `false` and leaves reminder prefs unchanged. The status lookup never puts the email in the URL and returns no account fields if the token is invalid.
 - List-Unsubscribe one-click stays `POST` to the live API. A `GET` to that API URL redirects to `/unsubscribe/marketing` with the token and does not opt anyone out.
 - Marketing HMAC uses `MARKETING_UNSUBSCRIBE_SECRET` and a different purpose string (`marketing-unsubscribe:`). Reminder tokens stay on `CRON_SECRET`. If the marketing secret is missing, sends are refused and do not fall back to `CRON_SECRET`.
 - Charge receipts and other transactional mail **still send** — see [subscriptions.md](./subscriptions.md).

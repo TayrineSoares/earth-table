@@ -28,6 +28,7 @@ Dual mounts (`/path` and `/api/path`) share the same handler unless noted.
 | POST | `/contact` | Marketing contact form |
 | POST | `/email/unsubscribe` | Reminder prefs; **HMAC token** required |
 | GET | `/email/unsubscribe/marketing` | Redirects to `/unsubscribe/marketing` with the token; does **not** opt out |
+| GET | `/email/unsubscribe/marketing/status` | Read-only marketing token lookup; returns email and status; does **not** opt out |
 | POST | `/email/unsubscribe/marketing` | Marketing opt-out; **HMAC token** required |
 | POST | `/webhook` | Stripe; **signature** required |
 | GET/POST | `/cron/*` | Jobs; **`CRON_SECRET`** Bearer or `x-cron-secret` |
@@ -60,7 +61,7 @@ Dual mounts (`/path` and `/api/path`) share the same handler unless noted.
 | Stripe webhook signature | `POST /webhook` |
 | `CRON_SECRET` | `/cron/*`, subscription `admin/run-charge` + `run-lock` |
 | Reminder unsubscribe HMAC (`CRON_SECRET`) | `POST /email/unsubscribe` |
-| Marketing unsubscribe HMAC (`MARKETING_UNSUBSCRIBE_SECRET`) | `POST /email/unsubscribe/marketing` |
+| Marketing unsubscribe HMAC (`MARKETING_UNSUBSCRIBE_SECRET`) | `GET /email/unsubscribe/marketing/status`, `POST /email/unsubscribe/marketing` |
 | Stripe Checkout `sessionId` in path | order / signup / card-setup confirm GETs |
 
 ## Residual (not auth bugs)
