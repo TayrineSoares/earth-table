@@ -168,7 +168,12 @@ const statusLabel = (row) => {
   return 'Active';
 };
 
-const statusBadgeTone = (label) => (label === 'Active' ? 'success' : 'muted');
+const statusBadgeTone = (row) => {
+  if (row?.status === 'paused' && row.pause_reason === 'payment_failed') return 'danger';
+  if (row?.status === 'paused') return 'accent';
+  if (row?.status === 'cancelled') return 'muted';
+  return 'success';
+};
 
 const mealLabel = (count) => {
   const n = Number(count) || 0;
@@ -662,7 +667,7 @@ const SubscriberAdmin = () => {
                         </td>
                         <td>
                           <div className="admin-fulfillment-cell">
-                            <Badge tone={statusBadgeTone(status)}>{status}</Badge>
+                            <Badge tone={statusBadgeTone(row)}>{status}</Badge>
                           </div>
                           {keepSundayNote ? (
                             <div className="sub-admin-keep-sunday" role="status">
