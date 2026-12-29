@@ -6,6 +6,7 @@ import {
   formatLongDate,
   isBlockedHoliday,
   isSelectableFulfillmentDate,
+  isSundayYmd,
   parseLocalYmd,
 } from '../helpers/blockedDates';
 import '../styles/FulfillmentDatePicker.css';
@@ -34,6 +35,7 @@ export default function FulfillmentDatePicker({
   min,
   onChange,
   disabled = false,
+  sundaysOnly = false,
   'aria-label': ariaLabel = 'Select a date',
 }) {
   const autoId = useId();
@@ -111,18 +113,20 @@ export default function FulfillmentDatePicker({
     for (let day = 1; day <= daysCount; day += 1) {
       const ymd = formatAsYmd(new Date(viewYear, viewMonth, day));
       const holiday = isBlockedHoliday(ymd);
-      const selectable = isSelectableFulfillmentDate(ymd, min);
+      const weekdayBlocked = sundaysOnly && !isSundayYmd(ymd);
+      const selectable = isSelectableFulfillmentDate(ymd, min, { sundaysOnly });
       list.push({
         key: ymd,
         day,
         ymd,
         holiday,
+        weekdayBlocked,
         selectable,
         selected: value === ymd,
       });
     }
     return list;
-  }, [daysCount, firstWeekday, min, value, viewMonth, viewYear]);
+  }, [daysCount, firstWeekday, min, sundaysOnly, value, viewMonth, viewYear]);
 
   const displayLabel = value ? formatLongDate(value) : 'Select a date';
   const monthTitle = view.toLocaleDateString('en-US', {
@@ -217,9 +221,11 @@ export default function FulfillmentDatePicker({
 
               const title = cell.holiday
                 ? `Closed (${blockedHolidaysLabel()})`
-                : !cell.selectable
-                  ? 'Unavailable'
-                  : undefined;
+                : cell.weekdayBlocked
+                  ? 'Delivery is available on Sundays.'
+                  : !cell.selectable
+                    ? 'Unavailable'
+                    : undefined;
 
               return (
                 <button
@@ -230,7 +236,9 @@ export default function FulfillmentDatePicker({
                   aria-label={
                     cell.holiday
                       ? `${formatLongDate(cell.ymd)} — closed for holidays`
-                      : formatLongDate(cell.ymd)
+                      : cell.weekdayBlocked
+                        ? `${formatLongDate(cell.ymd)} — delivery is available on Sundays`
+                        : formatLongDate(cell.ymd)
                   }
                   aria-pressed={cell.selected}
                   title={title}
@@ -243,7 +251,9 @@ export default function FulfillmentDatePicker({
           </div>
 
           <p className="fulfillment-date-legend">
-            Grey dates are closed (holidays or under 24h notice).
+            {sundaysOnly
+              ? 'Grey dates are closed (weekdays, holidays, or under 24h notice). Delivery is available on Sundays.'
+              : 'Grey dates are closed (holidays or under 24h notice).'}
           </p>
         </div>
       ) : null}

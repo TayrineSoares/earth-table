@@ -6,7 +6,7 @@ const PrivacyPolicy = () => {
       <section className="et-terms__card">
         <h1 className="et-terms__h1">Terms &amp; Conditions and Privacy Policy</h1>
 
-        <p className="et-terms__p"><strong>Effective Date:</strong> November 17, 2026</p>
+        <p className="et-terms__p"><strong>Effective Date:</strong> December 29, 2026</p>
         <p className="et-terms__p">
           Earth Table values your privacy and transparency. Below you will find our Terms &amp; Conditions,
           followed by our Privacy Policy explaining what personal information we collect, how we use it,
@@ -60,7 +60,8 @@ const PrivacyPolicy = () => {
           <li><strong>Order details:</strong> Items, quantities, pickup time slot or delivery postal code, and whatever you type in Address and Notes (stored together for fulfillment).</li>
           <li><strong>Subscription details:</strong> Plan, weekly meal and add-on selections, pickup vs delivery, pause/cancel status, and which Sunday a box is for.</li>
           <li><strong>Payment:</strong> Payments run through Stripe. We do not store full card numbers. Stripe stores the payment method so we can charge the weekly plan on the schedule in these terms.</li>
-          <li><strong>Cookies &amp; analytics:</strong> We use cookies and similar tools for site function and aggregated analytics.</li>
+          <li><strong>Email preferences:</strong> Reminder choices for pause and meal emails, and whether you have unsubscribed from promotions and news.</li>
+          <li><strong>Cookies and similar storage:</strong> We use cookies and similar browser storage so you can stay signed in, keep a cart, and complete checkout.</li>
         </ul>
 
         <h3 className="et-terms__h3">How We Use Your Information</h3>
@@ -69,18 +70,20 @@ const PrivacyPolicy = () => {
           <li>To quote delivery from your postal code and to fulfill pickup or delivery.</li>
           <li>To charge the saved card on the weekly schedule and to send transactional mail that is part of the service: order and subscription confirmation, charge receipts, cutoff confirmation, pause/resume, payment-failed, holiday skip, and plan-price notices.</li>
           <li>To apply pause, cancel, resume, plan changes, and the refund rules in these terms.</li>
-          <li>To improve the site with analytics.</li>
-          <li>To send marketing only with consent, in accordance with CASL. You can opt out of marketing without opting out of receipts and other transactional mail.</li>
+          <li>We send promotions and news only if you opted in or have ordered from us in the last 2 years. You can unsubscribe at any time using the link in the email. You will still receive emails about your orders and account.</li>
         </ul>
 
         <h3 className="et-terms__h3">Sharing Your Information</h3>
         <ul className="et-terms__list">
           <li>We do not sell your personal information.</li>
           <li>Stripe processes payments and stores the payment method for recurring charges.</li>
+          <li>Supabase stores account, order, and subscription records and handles sign-in.</li>
+          <li>Resend delivers email we send about orders, accounts, reminders, and promotions.</li>
+          <li>Vercel hosts the website and application.</li>
           <li><strong>Geocoding:</strong> We may send the postal code you enter to a geocoding provider (for example Geoapify) to estimate distance and the delivery fee.</li>
-          <li><strong>Couriers:</strong> If you chose delivery, we may share your name, phone, and delivery address with a courier (for example Uber Courier) only to complete that delivery.</li>
-          <li>Analytics providers may receive anonymized or aggregated data.</li>
-          <li><strong>International data transfers:</strong> Some of our service providers (including payment, hosting, and analytics providers) may store or process your information outside Canada, including in the United States. Where this happens, your information is subject to the laws of that jurisdiction.</li>
+          <li><strong>Couriers:</strong> For some deliveries, we may share your name, address, phone number and delivery notes with a courier service such as Uber.</li>
+          <li><strong>Partner referrals:</strong> If you use a partner's referral code, that partner can see your name, order date, order number, item subtotal and the reward they earned.</li>
+          <li><strong>International data transfers:</strong> Customer information may be stored or processed outside Canada, including in the United States. Where this happens, your information is subject to the laws of that jurisdiction.</li>
         </ul>
 
         <h3 className="et-terms__h3">Your Rights</h3>
@@ -91,12 +94,15 @@ const PrivacyPolicy = () => {
           <li>Access the personal information we hold about you.</li>
           <li>Request correction or deletion of your personal information, subject to records we must keep for orders, taxes, or the law.</li>
           <li>Withdraw consent for uses that are not required to fulfill an order or subscription.</li>
-          <li>Opt out of marketing communications under CASL.</li>
+          <li>Opt out of marketing communications under CASL. Use the Unsubscribe link in a promotions email, or contact us. Opening a marketing unsubscribe link shows a confirmation page; the opt-out is saved when you confirm.</li>
           <li>After your first box, pause or cancel a subscription in My Subscriptions before Wednesday meal lock to skip that Sunday. The first box can’t be cancelled.</li>
         </ul>
         <p className="et-terms__p">
           To exercise these rights, contact us at:{" "}
           <a className="et-terms__link" href="mailto:hello@earthtableco.ca">hello@earthtableco.ca</a>
+        </p>
+        <p className="et-terms__p">
+          Earth Table Co., 77 Woodstream Blvd, Vaughan, ON
         </p>
 
         <h3 className="et-terms__h3">Data Security &amp; Retention</h3>
@@ -104,6 +110,7 @@ const PrivacyPolicy = () => {
           <li>Sensitive information is transmitted over HTTPS.</li>
           <li>We use industry-standard practices to protect personal information.</li>
           <li>We keep order and subscription records as needed to fulfill boxes, handle billing questions, and meet accounting and legal requirements.</li>
+          <li>We keep a record of marketing sends and marketing opt-outs so we do not email someone who unsubscribed.</li>
         </ul>
 
         <h3 className="et-terms__h3">Changes to this Policy</h3>

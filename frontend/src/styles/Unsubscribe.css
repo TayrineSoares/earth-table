@@ -17,6 +17,11 @@
   margin: 0 0 1rem;
 }
 
+button.unsubscribe-home {
+  appearance: none;
+  -webkit-appearance: none;
+}
+
 .unsubscribe-home {
   display: inline-flex;
   align-items: center;
@@ -43,9 +48,16 @@
 .unsubscribe-home:visited,
 .unsubscribe-home:hover,
 .unsubscribe-home:focus,
-.unsubscribe-home:active {
+.unsubscribe-home:active,
+button.unsubscribe-home:disabled {
   color: #000;
   -webkit-text-fill-color: #000;
+}
+
+button.unsubscribe-home,
+button.unsubscribe-home * {
+  color: #000 !important;
+  -webkit-text-fill-color: #000 !important;
 }
 
 @media (max-width: 1366px) {

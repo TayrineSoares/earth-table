@@ -2,6 +2,7 @@ import "../styles/PickupSelector.css";
 import { useMemo, useEffect, useState } from "react";
 import {
   isBlockedHoliday,
+  isSundayYmd,
   blockedHolidaysLabel,
   formatAsYmd,
   formatLongDate,
@@ -23,6 +24,7 @@ export default function DeliverySelector({
   onCalculate,
   calculateLoading = false,
   showDateField = true,
+  sundaysOnly = false,
 }) {
   const [dateError, setDateError] = useState("");
   const locked = Boolean(lockedDate);
@@ -83,6 +85,11 @@ export default function DeliverySelector({
       return;
     }
 
+    if (sundaysOnly && !isSundayYmd(selectedStr)) {
+      setDateError("Delivery is available on Sundays.");
+      return;
+    }
+
     const selected = parseLocal(selectedStr);
     const minDateOnly = parseLocal(minDateStr);
     if (selected < minDateOnly) {
@@ -101,8 +108,13 @@ export default function DeliverySelector({
         `Delivery is unavailable on holidays (${blockedHolidaysLabel()}).`,
       );
       onDeliveryDateChange("");
+      return;
     }
-  }, [locked, deliveryDate, onDeliveryDateChange]);
+    if (sundaysOnly && !isSundayYmd(deliveryDate)) {
+      setDateError("Delivery is available on Sundays.");
+      onDeliveryDateChange("");
+    }
+  }, [locked, deliveryDate, onDeliveryDateChange, sundaysOnly]);
 
   return (
     <section className="pickup-section">
@@ -171,12 +183,14 @@ export default function DeliverySelector({
                 value={deliveryDate}
                 min={minDateStr}
                 onChange={handleDateChange}
+                sundaysOnly={sundaysOnly}
                 aria-label="Delivery date"
               />
             )}
 
             {!locked ? (
               <p className="pickup-hint">
+                {sundaysOnly ? "Delivery is available on Sundays. " : ""}
                 Deliveries require at least 24 hours&apos; notice. Delivery
                 window is 11:00 AM – 6:00 PM. Closed Dec 24–28 and
                 Dec 31–Jan 3 for the holidays.

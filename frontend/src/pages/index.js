@@ -23,3 +23,4 @@ export { default as ProductDetail } from './ProductDetail';
 export { default as OrderHistory } from './OrderHistory';
 export { default as AuthCallback } from './AuthCallback';
 export { default as Unsubscribe } from './Unsubscribe';
+export { default as MarketingUnsubscribe } from './MarketingUnsubscribe';

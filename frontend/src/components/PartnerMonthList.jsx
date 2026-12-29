@@ -131,7 +131,7 @@ const PartnerMonthList = ({ months = [], isAdmin = false, onMarkPaid }) => {
                           </td>
                           <td data-label="Customer">
                             {order.customer_name || '—'}
-                            {order.cardholder_name ? (
+                            {isAdmin && order.cardholder_name ? (
                               <span className="partner-cardholder-name">
                                 Card: {order.cardholder_name}
                               </span>

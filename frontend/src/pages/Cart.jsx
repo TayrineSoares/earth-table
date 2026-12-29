@@ -20,6 +20,7 @@ import {
 import {
   holidayClosureBanner,
   isBlockedHoliday,
+  isSundayYmd,
   blockedHolidaysLabel,
 } from '../helpers/blockedDates';
 
@@ -240,6 +241,8 @@ const Cart = ({ cart, removeOneFromCart, addOneFromCart, removeAll }) => {
       if (!deliveryDate) missing.push('Select a delivery date.');
       else if (isBlockedHoliday(deliveryDate)) {
         missing.push(`Delivery is unavailable on holidays (${blockedHolidaysLabel()}).`);
+      } else if (!isSundayYmd(deliveryDate)) {
+        missing.push('Delivery is available on Sundays.');
       }
       if (!deliveryAddressReady(deliveryAddress)) {
         missing.push('Add your full delivery address.');
@@ -273,7 +276,12 @@ const Cart = ({ cart, removeOneFromCart, addOneFromCart, removeAll }) => {
       const res = await optionalAuthFetch(`${API_BASE}/promo/validate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, subtotalCents }),
+        body: JSON.stringify({
+          code,
+          subtotalCents,
+          checkoutKind: 'alacarte',
+          cartItems: cart.map((item) => ({ id: item.id, quantity: item.quantity })),
+        }),
       });
       const data = await res.json();
       setPromoResult(data);
@@ -314,7 +322,12 @@ const Cart = ({ cart, removeOneFromCart, addOneFromCart, removeAll }) => {
         const res = await optionalAuthFetch(`${API_BASE}/promo/validate`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code, subtotalCents }),
+          body: JSON.stringify({
+            code,
+            subtotalCents,
+            checkoutKind: 'alacarte',
+            cartItems: cart.map((item) => ({ id: item.id, quantity: item.quantity })),
+          }),
         });
         const data = await res.json();
         setPromoResult(data);
@@ -413,10 +426,12 @@ const Cart = ({ cart, removeOneFromCart, addOneFromCart, removeAll }) => {
 
         <div className="checkout-page-container">
           <div className="checkout-order-summary">
-            <div className="holiday-notice-banner" role="status">
-              <p className="holiday-notice-banner-title">{holidayBanner.title}</p>
-              <p className="holiday-notice-banner-text">{holidayBanner.body}</p>
-            </div>
+            {holidayBanner ? (
+              <div className="holiday-notice-banner" role="status">
+                <p className="holiday-notice-banner-title">{holidayBanner.title}</p>
+                <p className="holiday-notice-banner-text">{holidayBanner.body}</p>
+              </div>
+            ) : null}
 
             <div className="subscribe-summary-heading-row subscribe-summary-heading-row--count">
               <p className="subscribe-summary-heading">Order summary</p>
@@ -520,6 +535,7 @@ const Cart = ({ cart, removeOneFromCart, addOneFromCart, removeAll }) => {
                   deliveryDate={deliveryDate}
                   onDeliveryDateChange={setDeliveryDate}
                   showReviewNotes={false}
+                  sundaysOnly
                 />
               )}
             </div>

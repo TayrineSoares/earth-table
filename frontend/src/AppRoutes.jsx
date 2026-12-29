@@ -26,7 +26,7 @@ import {
   OrderHistory,
   AuthCallback,
   Unsubscribe,
-
+  MarketingUnsubscribe,
 } from './pages/index.js';
 import CartPopup from './components/CartPopup.jsx';
 import SubscribeCartPopup from './components/SubscribeCartPopup.jsx';
@@ -152,6 +152,7 @@ const AppRoutes = ({
           } />
           <Route path="/privacy" element={<PrivacyPolicy />} />
           <Route path="/unsubscribe" element={<Unsubscribe />} />
+          <Route path="/unsubscribe/marketing" element={<MarketingUnsubscribe />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
         </Routes>
     

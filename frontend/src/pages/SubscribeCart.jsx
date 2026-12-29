@@ -274,6 +274,7 @@ const SubscribeCart = ({ user, subCart, bumpSubMeal, bumpSubAddon }) => {
         body: JSON.stringify({
           code,
           subtotalCents: planCents,
+          checkoutKind: 'subscription',
         }),
       })
       const data = await res.json()
