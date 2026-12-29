@@ -1322,10 +1322,12 @@ const MySubscriptions = ({ user }) => {
               <h1 className="my-sub-h1">My plans</h1>
             </div>
 
-            <div className="holiday-notice-banner my-sub-holiday-banner" role="status">
-              <p className="holiday-notice-banner-title">{holidayBanner.title}</p>
-              <p className="holiday-notice-banner-text">{holidayBanner.body}</p>
-            </div>
+            {holidayBanner ? (
+              <div className="holiday-notice-banner my-sub-holiday-banner" role="status">
+                <p className="holiday-notice-banner-title">{holidayBanner.title}</p>
+                <p className="holiday-notice-banner-text">{holidayBanner.body}</p>
+              </div>
+            ) : null}
 
             {rows.map((row) => {
             const plan = row.subscription_plans || {}

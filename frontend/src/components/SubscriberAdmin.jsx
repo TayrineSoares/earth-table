@@ -865,7 +865,7 @@ const SubscriberAdmin = () => {
           </div>
         )}
 
-        {sundayView ? (
+        {sundayView && holidayNotice ? (
           <div className="sub-admin-banner is-holiday is-compact" role="status">
             <div className="sub-admin-banner-copy">
                 <p className="sub-admin-banner-title">Subscription boxes will be on a holiday break</p>

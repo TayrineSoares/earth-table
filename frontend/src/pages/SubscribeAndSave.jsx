@@ -202,10 +202,12 @@ const SubscribeAndSave = () => {
                   </p>
                 ) : null}
 
-                <div className="holiday-notice-banner subscribe-holiday-banner" role="status">
-                  <p className="holiday-notice-banner-title">{holidayBanner.title}</p>
-                  <p className="holiday-notice-banner-text">{holidayBanner.body}</p>
-                </div>
+                {holidayBanner ? (
+                  <div className="holiday-notice-banner subscribe-holiday-banner" role="status">
+                    <p className="holiday-notice-banner-title">{holidayBanner.title}</p>
+                    <p className="holiday-notice-banner-text">{holidayBanner.body}</p>
+                  </div>
+                ) : null}
               </div>
             </section>
           </div>
