@@ -147,6 +147,52 @@
   white-space: nowrap;
 }
 
+.promo-rules-cell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.promo-admin-container .admin-check-row {
+  display: flex;
+  margin: 0 0 12px;
+}
+
+@media (max-width: 1366px) {
+  .promo-admin-title {
+    font-size: 32px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .promo-admin-container {
+    padding: 1.25rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .promo-admin-container {
+    padding: 1rem;
+  }
+
+  .promo-admin-title {
+    font-size: 28px;
+  }
+
+  .promo-table th,
+  .promo-table td {
+    font-size: 13px;
+    padding: 8px;
+  }
+}
+
+@media (max-width: 480px) {
+  .promo-admin-title {
+    font-size: 24px;
+  }
+}
+
 .promo-inactive-badge {
   display: inline-flex;
   align-items: center;

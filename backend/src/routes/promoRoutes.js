@@ -105,13 +105,41 @@ router.post('/', requireAdmin, async (req, res) => {
         return res.status(400).json({ error: 'Max uses must be a non-negative integer or empty.' });
       }
     }
+    let minSubtotalCents = null;
+    if (body.min_subtotal_cents !== '' && body.min_subtotal_cents != null) {
+      minSubtotalCents = parseInt(String(body.min_subtotal_cents), 10);
+      if (Number.isNaN(minSubtotalCents) || minSubtotalCents < 0) {
+        return res.status(400).json({ error: 'Minimum order must be a non-negative amount or empty.' });
+      }
+    }
+    const appliesTo = String(body.applies_to || 'all').trim() || 'all';
+    if (appliesTo !== 'all' && appliesTo !== 'alacarte') {
+      return res.status(400).json({ error: 'Applies to must be all or alacarte.' });
+    }
+    const startsAt = body.starts_at || null;
+    const expiresAt = body.expires_at || null;
+    if (startsAt && expiresAt) {
+      const startMs = new Date(startsAt).getTime();
+      const endMs = new Date(expiresAt).getTime();
+      if (Number.isFinite(startMs) && Number.isFinite(endMs) && startMs >= endMs) {
+        return res.status(400).json({ error: 'Start must be before expiry.' });
+      }
+    }
+    const firstTimeOnly = !!body.first_time_only;
+    const oncePerCustomer = !!body.once_per_customer;
+    const signedInOnly = !!body.signed_in_only || firstTimeOnly || oncePerCustomer || maxUsesVal != null;
     const row = await createPromoCode({
       code: cleaned,
       discount_percentage: pct,
       active: body.active !== false,
-      first_time_only: !!body.first_time_only,
-      expires_at: body.expires_at || null,
+      first_time_only: firstTimeOnly,
+      expires_at: expiresAt,
       max_uses: maxUsesVal,
+      starts_at: startsAt,
+      min_subtotal_cents: minSubtotalCents,
+      applies_to: appliesTo,
+      once_per_customer: oncePerCustomer,
+      signed_in_only: signedInOnly,
     });
     res.status(201).json(row);
   } catch (err) {

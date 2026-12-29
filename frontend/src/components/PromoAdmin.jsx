@@ -25,6 +25,17 @@ const formatUses = (used, max) => {
   return `${usedLabel} / ${maxLabel}`;
 };
 
+const formatMinOrder = (cents) => {
+  if (cents == null || cents === '') return '—';
+  const n = Number(cents);
+  if (!Number.isFinite(n) || n <= 0) return '—';
+  return `$${(n / 100).toFixed(n % 100 === 0 ? 0 : 2)}`;
+};
+
+const appliesToLabel = (value) => (
+  value === 'alacarte' ? 'À la carte' : 'All orders'
+);
+
 const PromoAdmin = () => {
   const [promos, setPromos] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -32,8 +43,13 @@ const PromoAdmin = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [code, setCode] = useState('');
   const [discountPercentage, setDiscountPercentage] = useState('');
+  const [startsAt, setStartsAt] = useState('');
   const [expiresAt, setExpiresAt] = useState('');
+  const [minOrder, setMinOrder] = useState('');
+  const [appliesTo, setAppliesTo] = useState('all');
   const [firstTimeOnly, setFirstTimeOnly] = useState(false);
+  const [oncePerCustomer, setOncePerCustomer] = useState(false);
+  const [signedInOnly, setSignedInOnly] = useState(false);
   const [maxUses, setMaxUses] = useState('');
   const [savingActiveId, setSavingActiveId] = useState(null);
   const [dialog, setDialog] = useState(null);
@@ -73,8 +89,13 @@ const PromoAdmin = () => {
   const resetForm = () => {
     setCode('');
     setDiscountPercentage('');
+    setStartsAt('');
     setExpiresAt('');
+    setMinOrder('');
+    setAppliesTo('all');
     setFirstTimeOnly(false);
+    setOncePerCustomer(false);
+    setSignedInOnly(false);
     setMaxUses('');
   };
 
@@ -101,12 +122,34 @@ const PromoAdmin = () => {
       }
     }
 
+    let minSubtotalCents = null;
+    if (minOrder !== '') {
+      const dollars = Number(minOrder);
+      if (!Number.isFinite(dollars) || dollars < 0) {
+        alert('Minimum order must be a dollar amount or left empty.');
+        return;
+      }
+      minSubtotalCents = Math.round(dollars * 100);
+    }
+
+    const startsIso = startsAt ? new Date(startsAt).toISOString() : null;
+    const expiresIso = expiresAt ? new Date(expiresAt).toISOString() : null;
+    if (startsIso && expiresIso && new Date(startsIso) >= new Date(expiresIso)) {
+      alert('Start must be before expiry.');
+      return;
+    }
+
     const payload = {
       code: cleaned,
       discount_percentage: pct,
       active: true,
       first_time_only: firstTimeOnly,
-      expires_at: expiresAt ? new Date(expiresAt).toISOString() : null,
+      once_per_customer: oncePerCustomer,
+      signed_in_only: signedInOnly || firstTimeOnly || oncePerCustomer || maxUsesVal != null,
+      applies_to: appliesTo,
+      starts_at: startsIso,
+      expires_at: expiresIso,
+      min_subtotal_cents: minSubtotalCents,
       max_uses: maxUsesVal,
     };
 
@@ -243,6 +286,15 @@ const PromoAdmin = () => {
               placeholder="0–100"
             />
           </FormField>
+          <FormField label="Starts" hint="Optional" htmlFor="promo-starts">
+            <input
+              id="promo-starts"
+              className="admin-control"
+              type="datetime-local"
+              value={startsAt}
+              onChange={(e) => setStartsAt(e.target.value)}
+            />
+          </FormField>
           <FormField label="Expires" hint="Optional" htmlFor="promo-expires">
             <input
               id="promo-expires"
@@ -251,6 +303,29 @@ const PromoAdmin = () => {
               value={expiresAt}
               onChange={(e) => setExpiresAt(e.target.value)}
             />
+          </FormField>
+          <FormField label="Minimum order" hint="Item subtotal in dollars. Leave empty for none." htmlFor="promo-min-order">
+            <input
+              id="promo-min-order"
+              className="admin-control"
+              type="number"
+              min={0}
+              step="0.01"
+              value={minOrder}
+              onChange={(e) => setMinOrder(e.target.value)}
+              placeholder="e.g. 50"
+            />
+          </FormField>
+          <FormField label="Applies to" htmlFor="promo-applies-to">
+            <select
+              id="promo-applies-to"
+              className="admin-control"
+              value={appliesTo}
+              onChange={(e) => setAppliesTo(e.target.value)}
+            >
+              <option value="all">All orders</option>
+              <option value="alacarte">À la carte only</option>
+            </select>
           </FormField>
           <FormField label="Max uses" hint="Leave empty for unlimited" htmlFor="promo-max-uses">
             <input
@@ -272,6 +347,23 @@ const PromoAdmin = () => {
             />
             First-time customers only
           </label>
+          <label className="admin-check-row">
+            <input
+              type="checkbox"
+              checked={oncePerCustomer}
+              onChange={(e) => setOncePerCustomer(e.target.checked)}
+            />
+            Once per customer
+          </label>
+          <label className="admin-check-row">
+            <input
+              type="checkbox"
+              checked={signedInOnly || firstTimeOnly || oncePerCustomer || maxUses !== ''}
+              disabled={firstTimeOnly || oncePerCustomer || maxUses !== ''}
+              onChange={(e) => setSignedInOnly(e.target.checked)}
+            />
+            Signed-in customers only
+          </label>
         </FormCard>
       ) : null}
 
@@ -280,13 +372,17 @@ const PromoAdmin = () => {
       ) : filteredPromos.length === 0 ? (
         <p className="promo-empty">No codes match your search.</p>
       ) : (
+        <div className="admin-table-wrap">
         <table className="promo-table">
           <thead>
             <tr>
               <th>Code</th>
               <th>Discount</th>
+              <th>Starts</th>
               <th>Expires</th>
-              <th>First-time only</th>
+              <th>Min order</th>
+              <th>Applies to</th>
+              <th>Rules</th>
               <th>Uses</th>
               <th>Active</th>
               <th></th>
@@ -301,13 +397,19 @@ const PromoAdmin = () => {
                     <span className="promo-code-cell">{row.code}</span>
                   </td>
                   <td className="admin-num">{row.discount_percentage}%</td>
+                  <td>{formatExpiresDisplay(row.starts_at)}</td>
                   <td>{formatExpiresDisplay(row.expires_at)}</td>
+                  <td className="admin-num">{formatMinOrder(row.min_subtotal_cents)}</td>
+                  <td>{appliesToLabel(row.applies_to)}</td>
                   <td>
-                    {row.first_time_only ? (
-                      <Badge tone="accent">First order</Badge>
-                    ) : (
-                      '—'
-                    )}
+                    <div className="promo-rules-cell">
+                      {row.first_time_only ? <Badge tone="accent">First order</Badge> : null}
+                      {row.once_per_customer ? <Badge tone="accent">Once each</Badge> : null}
+                      {row.signed_in_only || row.first_time_only || row.once_per_customer || row.max_uses != null ? (
+                        <Badge tone="muted">Signed in</Badge>
+                      ) : null}
+                      {!row.first_time_only && !row.once_per_customer && !row.signed_in_only && row.max_uses == null ? '—' : null}
+                    </div>
                   </td>
                   <td className="promo-uses-cell">
                     {formatUses(row.used_count ?? 0, row.max_uses)}
@@ -342,6 +444,7 @@ const PromoAdmin = () => {
             })}
           </tbody>
         </table>
+        </div>
       )}
 
       <FeedbackDialog dialog={dialog} onClose={() => setDialog(null)} />
