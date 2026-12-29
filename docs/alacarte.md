@@ -180,7 +180,7 @@ Client quote (`POST /api/delivery/quote`) is UX only; checkout **recomputes** an
 ### Promo codes (`promo_codes`)
 - Validate: `POST /promo/validate` or `/api/promo/validate`.
 - Checkout re-runs `getActivePromoByCode`.
-- Rules: active, not expired, under `max_uses`, optional `first_time_only` (needs login + no prior non-cancelled order).
+- Rules: active, not expired, under store-wide `max_uses` (2+), optional `once_per_customer` / `max_uses = 1` (one paid use per signed-in account), optional `first_time_only` (needs login + no prior non-cancelled order).
 - `used_count` increments **only in webhook** after order save.
 - Stored on order via `buyer_stripe_payment_info.discount_meta` (`kind: promo`, code, percent, amount_off_cents). Regular promos do **not** set `orders.referral_code`.
 
@@ -309,7 +309,7 @@ If catalog match fails, insert may skip rows but `cart_meta` still lands on the 
 `user_id`, `email`, `cart` (json), `special_note`, `delivery`, `delivery_date`, `delivery_postal_code` — ephemeral.
 
 ### `promo_codes`
-`code`, `discount_percentage`, `active`, `expires_at`, `max_uses`, `used_count`, `first_time_only`.
+`code`, `discount_percentage`, `active`, `expires_at`, `max_uses`, `used_count`, `first_time_only`, `starts_at`, `min_subtotal_cents`, `applies_to`, `once_per_customer`, `signed_in_only`. Redemptions: `promo_redemptions`.
 
 ### Partner / wallet (referral + credit)
 `partners`, `partner_ledger` (`earn` / `redeem`), `partner_invoices` — see `backend/sql/partner_referral.sql`.

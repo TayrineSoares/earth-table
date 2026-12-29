@@ -126,7 +126,12 @@ router.post('/', requireAdmin, async (req, res) => {
       }
     }
     const firstTimeOnly = !!body.first_time_only;
-    const oncePerCustomer = !!body.once_per_customer;
+    let oncePerCustomer = !!body.once_per_customer;
+    // A max of 1 means one time per customer, not one paid use store-wide.
+    if (maxUsesVal === 1) {
+      oncePerCustomer = true;
+      maxUsesVal = null;
+    }
     const signedInOnly = !!body.signed_in_only || firstTimeOnly || oncePerCustomer || maxUsesVal != null;
     const row = await createPromoCode({
       code: cleaned,

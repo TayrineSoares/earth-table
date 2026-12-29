@@ -25,7 +25,7 @@ Related: [Partners](./partners.md) (collision + validate order), [À la carte](.
 
 ## Product model (one sentence)
 
-Admin-defined **promo codes** give a **percent off item subtotal** (delivery excluded); optional expiry, max uses, and first-time-only; usage increments **only after successful payment**; on weekly plans the discount is **first week only**.
+Admin-defined **promo codes** give a **percent off item subtotal** (delivery excluded); optional expiry, total max uses, once per customer, and first-time-only; usage increments **only after successful payment**; on weekly plans the discount is **first week only**. A max of **1** is treated as **once per customer**, not one paid use store-wide.
 
 ---
 
@@ -39,7 +39,8 @@ Admin-defined **promo codes** give a **percent off item subtotal** (delivery exc
 | `discount_percentage` | 0–100 |
 | `active` | Soft disable |
 | `expires_at` | Optional; reject if past |
-| `max_uses` / `used_count` | Cap; bump after pay |
+| `max_uses` / `used_count` | Store-wide cap when `max_uses` is 2 or more; `1` is once per customer. `used_count` bumps after pay |
+| `once_per_customer` | Needs login; one paid redemption per `users.auth_user_id` in `promo_redemptions` |
 | `first_time_only` | Needs login; blocks if user has non-cancelled order |
 | `created_at` | Ordering in Admin |
 
@@ -53,7 +54,7 @@ Weekly plan snapshots: `subscriptions.first_promo_code|percent|applied`, `subscr
 1. `POST /api/promo/validate` — referral first; if not a partner code → `getActivePromoByCode`.
 2. UI shows preview; checkout sends `promoCode`.
 3. Server re-validates; sets `discountFactor`; bakes discount into line items; metadata `promo_id`, `discount_kind=promo`.
-4. Webhook creates order; `incrementPromoUsedCount(promo_id)`.
+4. Webhook creates order; `incrementPromoUsedCount(promo_id)` and `recordPromoRedemption` for signed-in buyers.
 
 ### Weekly plan
 Same validate on `SubscribeCart.jsx`. Signup: plan discounted in Checkout; `first_promo_*` + cycle `promo_percent`. Add-ons get the same % on the **first** Wednesday charge. Later weeks `promo_percent: 0`. Promo `used_count` bumps at signup fulfill when `discount.kind === 'promo'`.
@@ -66,7 +67,8 @@ Same validate on `SubscribeCart.jsx`. Signup: plan discounted in Checkout; `firs
 - Pre-tax discount, then × **1.13** HST on discounted unit.
 - Cap preview to subtotal; UI `round` vs server `floor` per unit may differ slightly — **server wins at charge**.
 - `used_count` never increments on validate alone.
-- `max_uses` or `first_time_only` → must be signed in.
+- `max_uses` (2+), `once_per_customer`, `max_uses = 1`, `signed_in_only`, or `first_time_only` → must be signed in.
+- Once-per-customer codes reject a second paid use by the same account.
 - First-time promo: cancelled-only history still allowed; referral first-time does not.
 
 ---
@@ -105,8 +107,8 @@ Admin → **Promos** tab: create (code, %, expiry, first-time, max uses), activa
 |---|---|
 | New code | Admin → Promos |
 | Pause | Deactivate (keep row) |
-| Cap / first-time | Set `max_uses` / `first_time_only` (forces login) |
-| Debug invalid | active, expiry, uses, login, prior orders |
+| Cap / first-time / once each | Set total `max_uses` (2+), `once_per_customer`, or `first_time_only` (forces login). `max_uses = 1` is once per customer |
+| Debug invalid | active, expiry, uses, login, prior orders, prior redemption |
 | Sub first week | Same code field — [subscriptions.md](./subscriptions.md) |
 | Rules logic | `promo_code.js` + `promoRoutes.js` |
 

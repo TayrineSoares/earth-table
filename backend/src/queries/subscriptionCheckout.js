@@ -10,7 +10,7 @@
 const supabase = require('../../supabase/db');
 const { getAllCategories } = require('./category');
 const { getUserByAuthId, updateUserByAuthId } = require('./user');
-const { getActivePromoByCode, incrementPromoUsedCount } = require('./promo_code');
+const { getActivePromoByCode, incrementPromoUsedCount, recordPromoRedemption } = require('./promo_code');
 const { getActiveReferralByCode, getPartnerByCode, getPartnerById, recordReferralEarn } = require('./partner');
 const { getServerDeliveryQuote } = require('../lib/deliveryQuote');
 const { sendEmail, ownerNotificationEmails } = require('../utils/email');
@@ -846,6 +846,15 @@ async function completeSubscriptionSignup(session) {
       await incrementPromoUsedCount(discount.id);
     } catch (err) {
       console.warn('[subscriptions] incrementPromoUsedCount failed:', err.message);
+    }
+    try {
+      await recordPromoRedemption({
+        promoId: discount.id,
+        userId,
+        orderId: null,
+      });
+    } catch (err) {
+      console.warn('[subscriptions] recordPromoRedemption failed:', err.message);
     }
   }
 

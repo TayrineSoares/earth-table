@@ -14,7 +14,7 @@ begin
   update public.promo_codes
   set used_count = coalesce(used_count, 0) + 1
   where id = p_id
-    and (max_uses is null or coalesce(used_count, 0) < max_uses)
+    and (max_uses is null or max_uses = 1 or coalesce(used_count, 0) < max_uses)
   returning * into row;
 
   return row;

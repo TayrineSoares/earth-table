@@ -19,10 +19,26 @@ function formatExpiresDisplay(iso) {
   return formatPlacedShort(iso) || '—';
 }
 
+const isOncePerCustomerRow = (row) => (
+  Boolean(row?.once_per_customer) || Number(row?.max_uses) === 1
+);
+
+const globalMaxUses = (row) => {
+  if (row?.max_uses == null) return null;
+  const maxCount = Number(row.max_uses);
+  if (!Number.isFinite(maxCount) || maxCount === 1) return null;
+  return maxCount;
+};
+
 const formatUses = (used, max) => {
-  const usedLabel = Number.isFinite(Number(used)) ? String(used) : '0';
-  const maxLabel = max == null ? '—' : String(max);
-  return `${usedLabel} / ${maxLabel}`;
+  const usedCount = Number.isFinite(Number(used)) ? Number(used) : 0;
+  const maxCount = max == null ? null : Number(max);
+  if (maxCount == null || !Number.isFinite(maxCount) || maxCount === 1) {
+    return usedCount === 1
+      ? 'Used 1 time · no total cap'
+      : `Used ${usedCount} times · no total cap`;
+  }
+  return `Used ${usedCount} of ${maxCount} total`;
 };
 
 const formatMinOrder = (cents) => {
@@ -122,6 +138,10 @@ const PromoAdmin = () => {
       }
     }
 
+    // Max uses of 1 is stored as once per customer, not a store-wide cap.
+    const oncePerCustomerVal = oncePerCustomer || maxUsesVal === 1;
+    if (maxUsesVal === 1) maxUsesVal = null;
+
     let minSubtotalCents = null;
     if (minOrder !== '') {
       const dollars = Number(minOrder);
@@ -144,8 +164,8 @@ const PromoAdmin = () => {
       discount_percentage: pct,
       active: true,
       first_time_only: firstTimeOnly,
-      once_per_customer: oncePerCustomer,
-      signed_in_only: signedInOnly || firstTimeOnly || oncePerCustomer || maxUsesVal != null,
+      once_per_customer: oncePerCustomerVal,
+      signed_in_only: signedInOnly || firstTimeOnly || oncePerCustomerVal || maxUsesVal != null,
       applies_to: appliesTo,
       starts_at: startsIso,
       expires_at: expiresIso,
@@ -327,7 +347,7 @@ const PromoAdmin = () => {
               <option value="alacarte">À la carte only</option>
             </select>
           </FormField>
-          <FormField label="Max uses" hint="Leave empty for unlimited" htmlFor="promo-max-uses">
+          <FormField label="Max uses" hint="Total paid uses across all customers. 1 is saved as once per customer. Empty = no total cap." htmlFor="promo-max-uses">
             <input
               id="promo-max-uses"
               className="admin-control"
@@ -336,7 +356,7 @@ const PromoAdmin = () => {
               step={1}
               value={maxUses}
               onChange={(e) => setMaxUses(e.target.value)}
-              placeholder="Unlimited if empty"
+              placeholder="No total cap if empty"
             />
           </FormField>
           <label className="admin-check-row">
@@ -383,7 +403,7 @@ const PromoAdmin = () => {
               <th>Min order</th>
               <th>Applies to</th>
               <th>Rules</th>
-              <th>Uses</th>
+              <th>Times used</th>
               <th>Active</th>
               <th></th>
             </tr>
@@ -391,6 +411,8 @@ const PromoAdmin = () => {
           <tbody>
             {filteredPromos.map((row) => {
               const isSaving = savingActiveId === row.id;
+              const oncePerCustomerRow = isOncePerCustomerRow(row);
+              const totalCap = globalMaxUses(row);
               return (
                 <tr key={row.id}>
                   <td>
@@ -403,16 +425,19 @@ const PromoAdmin = () => {
                   <td>{appliesToLabel(row.applies_to)}</td>
                   <td>
                     <div className="promo-rules-cell">
-                      {row.first_time_only ? <Badge tone="accent">First order</Badge> : null}
-                      {row.once_per_customer ? <Badge tone="accent">Once each</Badge> : null}
-                      {row.signed_in_only || row.first_time_only || row.once_per_customer || row.max_uses != null ? (
+                      {row.first_time_only ? <Badge tone="accent">First order only</Badge> : null}
+                      {oncePerCustomerRow ? <Badge tone="accent">Once per customer</Badge> : null}
+                      {totalCap != null ? (
+                        <Badge tone="muted">{`${totalCap} uses total`}</Badge>
+                      ) : null}
+                      {row.signed_in_only || row.first_time_only || oncePerCustomerRow || totalCap != null ? (
                         <Badge tone="muted">Signed in</Badge>
                       ) : null}
-                      {!row.first_time_only && !row.once_per_customer && !row.signed_in_only && row.max_uses == null ? '—' : null}
+                      {!row.first_time_only && !oncePerCustomerRow && !row.signed_in_only && totalCap == null ? '—' : null}
                     </div>
                   </td>
                   <td className="promo-uses-cell">
-                    {formatUses(row.used_count ?? 0, row.max_uses)}
+                    {formatUses(row.used_count ?? 0, totalCap)}
                   </td>
                   <td>
                     <label

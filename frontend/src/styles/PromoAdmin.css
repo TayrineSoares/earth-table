@@ -145,6 +145,7 @@
 .promo-uses-cell {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  color: #000;
 }
 
 .promo-rules-cell {

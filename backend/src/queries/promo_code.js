@@ -36,6 +36,32 @@ async function findPromoByCodeExact(rawCode) {
   return (data || []).find((row) => String(row.code || '').toLowerCase() === needle) || null;
 }
 
+/** Max uses of 1 historically meant "one time". Treat that as once per customer. */
+function isOncePerCustomer(promo) {
+  return Boolean(promo?.once_per_customer) || Number(promo?.max_uses) === 1;
+}
+
+/** Global cap. A max of 1 is per customer, not a store-wide limit. */
+function globalMaxUses(promo) {
+  if (promo?.max_uses == null) return null;
+  const maxUses = Number(promo.max_uses);
+  if (!Number.isFinite(maxUses) || maxUses === 1) return null;
+  return maxUses;
+}
+
+async function userHasRedeemedPromo(promoId, userId) {
+  if (!promoId || !userId) return false;
+  const { data, error } = await supabase
+    .from('promo_redemptions')
+    .select('id')
+    .eq('promo_id', promoId)
+    .eq('user_id', userId)
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return !!data;
+}
+
 /**
  * Look up a promo by code and run all business rules.
  *
@@ -65,20 +91,32 @@ async function getActivePromoByCode(rawCode, userId = null) {
     }
   }
 
-  if (promo.max_uses != null && Number(promo.used_count || 0) >= Number(promo.max_uses)) {
+  const maxUses = globalMaxUses(promo);
+  if (maxUses != null && Number(promo.used_count || 0) >= maxUses) {
     return { ok: false, message: 'This promo code has reached its usage limit.' };
   }
 
-  // Capped promos and "first order only" both need a stable account (not a guest checkout).
-  const needsLoggedInUser = promo.max_uses != null || promo.first_time_only;
+  const oncePerCustomer = isOncePerCustomer(promo);
+  // Per-customer, capped, first-order, and signed-in codes need an account.
+  const needsLoggedInUser = oncePerCustomer
+    || promo.signed_in_only
+    || maxUses != null
+    || promo.first_time_only;
   if (needsLoggedInUser && !userId) {
-    return { ok: false, message: 'Sign in to use this promo code' };
+    return { ok: false, message: 'Sign up first to use this promo code.' };
   }
 
   if (promo.first_time_only) {
     const hasPriorOrder = await userHasNonCancelledOrder(userId);
     if (hasPriorOrder) {
       return { ok: false, message: 'This promo is only for first-time customers.' };
+    }
+  }
+
+  if (oncePerCustomer) {
+    const alreadyUsed = await userHasRedeemedPromo(promo.id, userId);
+    if (alreadyUsed) {
+      return { ok: false, message: 'You have already used this promo code.' };
     }
   }
 
@@ -112,27 +150,30 @@ async function userHasNonCancelledOrder(userId) {
 async function incrementPromoUsedCount(id) {
   if (!id) return;
 
-  const { data: rpcData, error: rpcErr } = await supabase.rpc('increment_promo_used_count', {
-    p_id: id,
-  });
-  if (!rpcErr) return rpcData;
-
-  // Undefined function / not migrated yet — fall back.
-  if (rpcErr.code !== 'PGRST202' && !/increment_promo_used_count/i.test(rpcErr.message || '')) {
-    throw rpcErr;
-  }
-
-  const { data, error: selErr } = await supabase
+  const { data: currentRow, error: readErr } = await supabase
     .from('promo_codes')
     .select('used_count, max_uses')
     .eq('id', id)
     .maybeSingle();
+  if (readErr) throw readErr;
+  if (!currentRow) return;
 
-  if (selErr) throw selErr;
-  if (!data) return;
+  // The SQL RPC still treats max_uses=1 as a store-wide cap. Skip it for those codes.
+  const skipRpc = Number(currentRow.max_uses) === 1;
+  if (!skipRpc) {
+    const { data: rpcData, error: rpcErr } = await supabase.rpc('increment_promo_used_count', {
+      p_id: id,
+    });
+    if (!rpcErr) return rpcData;
 
-  const current = Number(data.used_count || 0);
-  const maxUses = data.max_uses == null ? null : Number(data.max_uses);
+    // Undefined function / not migrated yet — fall back.
+    if (rpcErr.code !== 'PGRST202' && !/increment_promo_used_count/i.test(rpcErr.message || '')) {
+      throw rpcErr;
+    }
+  }
+
+  const current = Number(currentRow.used_count || 0);
+  const maxUses = globalMaxUses(currentRow);
   if (maxUses != null && current >= maxUses) return;
 
   let q = supabase
@@ -144,6 +185,24 @@ async function incrementPromoUsedCount(id) {
 
   const { error } = await q;
   if (error) throw error;
+}
+
+/**
+ * Record that this signed-in customer paid with the promo.
+ * Unique (promo_id, user_id) makes a second webhook a no-op.
+ */
+async function recordPromoRedemption({ promoId, userId, orderId = null } = {}) {
+  if (!promoId || !userId) return;
+  const { error } = await supabase
+    .from('promo_redemptions')
+    .insert([{
+      promo_id: promoId,
+      user_id: userId,
+      order_id: orderId,
+    }]);
+  if (!error) return;
+  if (error.code === '23505' || /duplicate|unique/i.test(error.message || '')) return;
+  throw error;
 }
 
 async function listPromoCodes() {
@@ -200,6 +259,9 @@ module.exports = {
   escapeIlikeExact,
   findPromoByCodeExact,
   incrementPromoUsedCount,
+  recordPromoRedemption,
+  isOncePerCustomer,
+  globalMaxUses,
   listPromoCodes,
   createPromoCode,
   updatePromoCode,

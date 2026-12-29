@@ -40,7 +40,7 @@ const {
   recordReferralEarn,
   recordCreditRedeem,
 } = require('./src/queries/partner');
-const { getActivePromoByCode, incrementPromoUsedCount } = require('./src/queries/promo_code');
+const { getActivePromoByCode, incrementPromoUsedCount, recordPromoRedemption } = require('./src/queries/promo_code');
 const { resolveCartItemsForCheckout } = require('./src/queries/product');
 const { ensureStripePromotionCode } = require('./src/stripePromo');
 const { optionalAuth, bindRequestUserId } = require('./src/middleware/requireAuth');
@@ -323,13 +323,22 @@ const stripeWebhookHandler = async (request, response) => {
         }
       }
 
-      // Promo was applied at checkout; bump global usage only after the order is saved.
+      // Promo was applied at checkout; bump usage and per-customer redemption after the order is saved.
       const promoId = md.promo_id || null;
       if (promoId) {
         try {
           await incrementPromoUsedCount(promoId);
         } catch (e) {
           console.warn('[webhook] incrementPromoUsedCount failed:', e.message);
+        }
+        try {
+          await recordPromoRedemption({
+            promoId,
+            userId,
+            orderId: order?.id || null,
+          });
+        } catch (e) {
+          console.warn('[webhook] recordPromoRedemption failed:', e.message);
         }
       }
 
